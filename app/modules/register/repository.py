@@ -13,6 +13,19 @@ class PendingRepository:
         )
         return result.scalar_one_or_none()
 
+    async def create(self,data:dict) -> RegisterPending:
+        pending=RegisterPending(**data)
+        self.db.add(pending)
+        await self.db.commit()
+        await self.db.refresh(pending)
+        return pending
+
+    async def get_by_code(self,code:str) -> RegisterPending:
+        result = await self.db.execute(
+            select(RegisterPending).where(RegisterPending.register_code==code)
+        )
+        return result.scalar_one_or_none()
+
     async def delete(self,register:RegisterPending) -> None:
         await self.db.delete(register)
         await self.db.commit()

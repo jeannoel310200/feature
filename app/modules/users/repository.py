@@ -12,3 +12,10 @@ class UserRepository:
             select(User).where(User.email==email)
         )
         return result.scalar_one_or_none()
+
+    async def create(self,data:dict) -> User:
+        user=User(**data)
+        self.db.add(user)
+        await self.db.commit()
+        await self.db.refresh(user)
+        return user
