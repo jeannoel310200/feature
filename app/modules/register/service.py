@@ -1,3 +1,5 @@
+from fastapi import HTTPException,status
+
 from app.modules.register.repository import PendingRepository
 from app.modules.users.repository import UserRepository
 from app.modules.register.schema import UserRegister
@@ -13,4 +15,13 @@ class PendingService:
 
 
     async def register(self,payload:UserRegister):
-        exist_email = self.user_repo.
+        exist_user = self.user_repo.get_by_email(str(payload.register_email))
+        if exist_user:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,detail="Email is already registered"
+            )
+
+        exist_register = self.pending_repo.get_by_email(str(payload.register_email))
+        if exist_register:
+            await self.pending_repo.delete(exist_register)
+        
