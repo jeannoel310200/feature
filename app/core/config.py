@@ -1,4 +1,4 @@
-from pydantic import Field
+from pydantic import Field,field_validator
 from pydantic_settings import BaseSettings,SettingsConfigDict
 
 import os
@@ -10,10 +10,19 @@ class Settings(BaseSettings):
     database_url : str = Field(...,alias="DATABASE_URL")
     app_name : str = Field(...,alias="APP_NAME")
     app_prefix : str = Field(...,alias="APP_PREFIX")
+    environment : str = Field(...,alias="ENVIRONMENT")
 
     expire_access_token : str = Field(...,alias="EXPIRE_ACCESS_TOKEN")
-    algorithm_secret_key : str = Field(...,alias="ALGORITHM_SECRET_KEY")
+    algorithm_secret_key : str = Field(...,alias="ALGORITHM")
     jwt_secret_key : str = Field(...,alias="SECRET_KEY")
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def empty_string_to_none(cls, value):
+        if value == "":
+            return None
+        return value
+
 
 @lru_cache
 def get_settings() -> Settings:

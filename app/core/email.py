@@ -1,3 +1,3 @@
 class EmailService:
-    async def send_email():
-        pass
+    async def send_email(code:str):
+        return None
