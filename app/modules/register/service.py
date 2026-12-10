@@ -28,7 +28,8 @@ class PendingService:
                 break
         if code is None:
             raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,detail="Error to generate code"
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Impossible generate code"
             )
         return code
     
@@ -37,14 +38,15 @@ class PendingService:
         exist_user = self.user_repo.get_by_email(str(payload.register_email))
         if exist_user:
             raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,detail="Email is already registered"
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Email is already registered"
             )
 
         exist_register = self.pending_repo.get_by_email(str(payload.register_email))
         if exist_register:
             await self.pending_repo.delete(exist_register)
 
-        create_pending = await self.pending_repo.create(
+        _create = await self.pending_repo.create(
             {
                "register_first_name":payload.register_first_name,
                "register_last_name":payload.register_last_name,
@@ -54,7 +56,7 @@ class PendingService:
         )
 
         code_validation = await self.generate_code()
-        pending_token = create_access_token(create_pending.id,create_pending.register_email)
+        pending_token = create_access_token(_create.id,_create.register_email)
 
         try:
             send = await self.email_service.send_email(code_validation)
@@ -62,8 +64,24 @@ class PendingService:
             send = False
         if not send:
             user = await self.user_repo.create(
-                
+                {
+                    "first_name":_create.register_first_name,
+                    "last_name": _create.register_last_name,
+                    "email": _create.register_email,
+                    "hash_password": _create.register_password
+                }
             )
+            await self.pending_repo.delete(_create)
+            return user
+
+        return await self.pending_repo.update(
+            _create,{
+                "register_token":pending_token,
+                "register_code":code_validation,
+                "is_sent_email": True,
+                "is_verified_after_register":True
+            }
+        )
 
 
 

@@ -23,6 +23,9 @@ class RegisterPending(Base,UUIDStampz):
     register_code : Mapped[str|None] = mapped_column(
         String(10),unique=True
     )
+    register_token : Mapped[str|None] = mapped_column(
+        String(2047),unique=True,nullable=True,index=True
+    )
     register_role : Mapped[str] = mapped_column(
         String(10),nullable=False,default="user"
     )

@@ -1,6 +1,8 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
+from uuid import u
+
 from app.modules.register.model import RegisterPending
 
 class PendingRepository:
@@ -19,6 +21,13 @@ class PendingRepository:
         await self.db.commit()
         await self.db.refresh(pending)
         return pending
+
+    async def update(self,pending_user:RegisterPending,data:dict) -> RegisterPending:
+        for keys,values in data.items():
+            setattr(pending_user,keys,values)
+        await self.db.commit()
+        await self.db.refresh(pending_user)
+        return pending_user
 
     async def get_by_code(self,code:str) -> RegisterPending:
         result = await self.db.execute(
