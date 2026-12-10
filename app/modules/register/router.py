@@ -4,6 +4,7 @@ from fastapi import APIRouter,status,Request,Depends
 from app.modules.register.schema import RegisterRead,UserRegister
 from app.modules.users.schema import UserRead
 from app.modules.register.service import PendingService
+from app.modules.register.model import Register
 
 router = APIRouter(prefix='/register', tags=["register"])
 
@@ -21,4 +22,7 @@ async def register(
     payload : UserRegister,
     service : PendingService = Depends(get_pending_service)
 ):
-    pass
+    result = await service.register(payload)
+    if isinstance(result,Register):
+        return RegisterRead.model_config(result)
+    return UserRead.model_config(result)
