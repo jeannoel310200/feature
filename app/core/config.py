@@ -11,6 +11,10 @@ class Settings(BaseSettings):
     app_name : str = Field(...,alias="APP_NAME")
     app_prefix : str = Field(...,alias="APP_PREFIX")
 
+    expire_access_token : str = Field(...,alias="EXPIRE_ACCESS_TOKEN")
+    algorithm_secret_key : str = Field(...,alias="ALGORITHM_SECRET_KEY")
+    jwt_secret_key : str = Field(...,alias="SECRET_KEY")
+
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
