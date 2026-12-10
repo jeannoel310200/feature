@@ -1,15 +1,23 @@
 from fastapi import APIRouter,status,Request,Depends
-
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.register.schema import RegisterRead,UserRegister
 from app.modules.users.schema import UserRead
 from app.modules.register.service import PendingService
+from app.modules.register.repository import PendingRepository
 from app.modules.register.model import RegisterPending
+from app.modules.users.repository import UserRepository
+from app.core.email import EmailService
+from app.db.session import get_db
 
 router = APIRouter(prefix='/register', tags=["register"])
 
-def get_pending_service() -> PendingService:
-    return PendingService()
+def get_pending_service(db:AsyncSession = Depends(get_db)) -> PendingService:
+    return PendingService(
+        PendingRepository(db),
+        UserRepository(db),
+        EmailService
+    )
 
 @router.post(
     "/user_register",

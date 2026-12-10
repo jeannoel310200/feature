@@ -1,15 +1,13 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
-from uuid import u
-
 from app.modules.register.model import RegisterPending
 
 class PendingRepository:
     def __init__(self,db:AsyncSession):
         self.db = db
 
-    async def get_by_email(self,email:str) -> RegisterPending:
+    async def get_by_email(self,email:str) -> RegisterPending|None:
         result = await self.db.execute(
             select(RegisterPending).where(RegisterPending.register_email==email)
         )

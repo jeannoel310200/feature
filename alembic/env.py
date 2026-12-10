@@ -4,7 +4,10 @@ from sqlalchemy import engine_from_config
 from sqlalchemy import pool,make_url
 
 from app.core.config import get_settings
+
 from app.db.base import Base
+from app.modules.register.model import RegisterPending
+from app.modules.users.model import User
 
 settings = get_settings()
 

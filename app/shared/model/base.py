@@ -8,7 +8,7 @@ class UUIDStampz:
     id : Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),primary_key=True,index=True,
         default=uuid.uuid4(),
-        server_default=text("gen_random_uuid")
+        server_default=text("gen_random_uuid()")
     )
 
     created_at : Mapped[datetime] = mapped_column(
