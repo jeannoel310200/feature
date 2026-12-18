@@ -32,5 +32,5 @@ async def register(
 ):
     result = await service.register(payload)
     if isinstance(result,RegisterPending):
-        return RegisterRead.model_config(result)
-    return UserRead.model_config(result)
+        return RegisterRead.model_validate(result)
+    return UserRead.model_validate(result)

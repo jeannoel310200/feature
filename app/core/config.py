@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     app_prefix : str = Field(...,alias="APP_PREFIX")
     environment : str = Field(...,alias="ENVIRONMENT")
 
-    expire_access_token : str = Field(...,alias="EXPIRE_ACCESS_TOKEN")
+    expire_access_token : int = Field(...,alias="EXPIRE_ACCESS_TOKEN")
     algorithm_secret_key : str = Field(...,alias="ALGORITHM")
     jwt_secret_key : str = Field(...,alias="SECRET_KEY")
 

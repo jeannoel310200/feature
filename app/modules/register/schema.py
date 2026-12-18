@@ -15,7 +15,6 @@ class RegisterRead(BaseModel):
 
     register_first_name : str
     register_last_name : str
-    user_id : str
     register_email : str
     is_sent_email : bool
     is_verified_after_register : bool
