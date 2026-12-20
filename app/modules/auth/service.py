@@ -18,6 +18,7 @@ from app.modules.auth.schema import (
     RefreshRequest,
 )
 from app.modules.users.repository import UserRepository
+from app.core.config import get_settings
 
 
 class AuthService:
@@ -32,7 +33,6 @@ class AuthService:
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid credentials",
             )
-
         settings = get_settings()
         access_token = create_access_token(
             user_id=str(user.id),
@@ -46,15 +46,16 @@ class AuthService:
         return AuthTokens(accessToken=access_token, refreshToken=refresh_token)
 
     async def refresh(self, payload: RefreshRequest) -> AuthTokens:
+        settings = get_settings()
         token_data = decode_token(payload.refreshToken)
         if not token_data or "jti" not in token_data:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid refresh token",
             )
-
+        print(token_data)
         session = await self.session_repo.get_by_jti(token_data["jti"])
-        if not session or session.revoked:
+        if not session:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Refresh token revoked or not found",

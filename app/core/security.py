@@ -2,7 +2,7 @@ import secrets
 import jwt
 from uuid import uuid4
 from typing import Any
-from jwt.exceptions import InvalidKeyError
+from jwt.exceptions import InvalidTokenError
 from passlib.context import CryptContext
 from datetime import timedelta,datetime,timezone
 
@@ -22,12 +22,13 @@ def verify_password(password:str,exist_password:str) -> bool:
     return pwd_context.verify(password,exist_password)
 
 
-def create_access_token(userd_id:str,email:str,expire_delta: timedelta|None=None) -> str:
+def create_access_token(user_id:str,email:str,role:str,expire_delta: timedelta|None=None) -> str:
     now = datetime.now(timezone.utc)
     exp = now + (expire_delta or timedelta(minutes=settings.expire_access_token))
     payload : dict[str,str] = {
-      "userId":userd_id,
-      "sub":userd_id,
+      "userId":user_id,
+      "role":role,
+      "sub":user_id,
       "email":email,
       "iat":now,
       "exp":exp
@@ -53,7 +54,7 @@ def create_refresh_token(user_id: str, expires_delta: timedelta | None = None) -
 
 def decode_token(token:str):
     try:
-        payload = jwt.decode(token)
+        payload = jwt.decode(token,settings.jwt_secret_key,algorithms=[settings.jwt_algorithm])
         return payload
-    except InvalidKeyError:
+    except InvalidTokenError:
         return None
