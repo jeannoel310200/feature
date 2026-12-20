@@ -53,7 +53,6 @@ class AuthService:
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid refresh token",
             )
-        print(token_data)
         session = await self.session_repo.get_by_jti(token_data["jti"])
         if not session:
             raise HTTPException(
