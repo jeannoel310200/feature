@@ -13,7 +13,8 @@ class Settings(BaseSettings):
     environment : str = Field(...,alias="ENVIRONMENT")
 
     expire_access_token : int = Field(...,alias="EXPIRE_ACCESS_TOKEN")
-    algorithm_secret_key : str = Field(...,alias="ALGORITHM")
+    refresh_token_expire_days : int = Field(...,alias="REFRESH_TOKEN_EXPIRE_DAYS")
+    jwt_algorithm : str = Field(...,alias="ALGORITHM")
     jwt_secret_key : str = Field(...,alias="SECRET_KEY")
 
     @field_validator("*", mode="before")

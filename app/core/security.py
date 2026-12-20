@@ -1,5 +1,7 @@
 import secrets
 import jwt
+from uuid import uuid4
+from typing import Any
 from jwt.exceptions import InvalidKeyError
 from passlib.context import CryptContext
 from datetime import timedelta,datetime,timezone
@@ -32,8 +34,22 @@ def create_access_token(userd_id:str,email:str,expire_delta: timedelta|None=None
     }
     return jwt.encode(
         payload,settings.jwt_secret_key,
-        algorithm=settings.algorithm_secret_key
+        algorithm=settings.jwt_algorithm
     )
+
+def create_refresh_token(user_id: str, expires_delta: timedelta | None = None) -> tuple[str, str]:
+    """Returns (token, jti). The jti is stored server-side for revocation."""
+    settings = get_settings()
+    now = datetime.now(timezone.utc)
+    jti = str(uuid4())
+    expire = now + (expires_delta or timedelta(days=settings.refresh_token_expire_days))
+    payload: dict[str, Any] = {
+        "sub": user_id,
+        "jti": jti,
+        "iat": now,
+        "exp": expire,
+    }
+    return jwt.encode(payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm), jti
 
 def decode_token(token:str):
     try:

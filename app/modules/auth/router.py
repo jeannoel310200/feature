@@ -1,0 +1,72 @@
+from fastapi import APIRouter, Depends, Request
+from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.limiter import limiter
+from app.db.session import get_db
+from app.modules.auth.repository import RefreshSessionRepository
+from app.modules.auth.schema import (
+    AuthTokens,LoginRequest,LogoutRequest,
+    LogoutResponse,RefreshRequest,
+)
+from app.modules.auth.service import AuthService
+from app.modules.users.repository import UserRepository
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def _get_service(db: AsyncSession = Depends(get_db)) -> AuthService:
+    return AuthService(UserRepository(db), RefreshSessionRepository(db))
+
+
+@router.post(
+    "/login",
+    response_model=AuthTokens,
+    summary="Login",
+    description="Authenticate with email/password and return access + refresh tokens.",
+)
+@limiter.limit("5/minute")
+async def login(
+    request: Request,
+    form_data: LoginRequest,
+    service: AuthService = Depends(_get_service),
+):
+    return await service.login(form_data)
+
+
+# Debut de teste
+@router.post(
+    "/docs/login",
+    include_in_schema=False,  
+)    
+async def swagger_login(
+    form_data: OAuth2PasswordRequestForm = Depends(),
+    service: AuthService = Depends(_get_service),
+):
+    payload = LoginRequest(email=form_data.username, password=form_data.password)
+
+    tokens = await service.login(payload)
+
+    return {
+        "access_token": tokens.accessToken,
+    }
+
+
+@router.post(
+    "/refresh",
+    response_model=AuthTokens,
+    summary="Refresh tokens",
+    description="Rotate refresh session and return new access + refresh tokens.",
+)
+async def refresh(payload: RefreshRequest, service: AuthService = Depends(_get_service)):
+    return await service.refresh(payload)
+
+
+@router.post(
+    "/logout",
+    response_model=LogoutResponse,
+    summary="Logout",
+    description="Revoke the provided refresh token server-side.",
+)
+async def logout(payload: LogoutRequest, service: AuthService = Depends(_get_service)):
+    return await service.logout(payload)
