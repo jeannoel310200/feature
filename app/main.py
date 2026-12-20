@@ -1,17 +1,37 @@
+import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI,Request,HTTPException
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 
+from app.db.session import SessionLocal
 
 from app.core.config import get_settings
+from app.core.admin import create_admin
 from app.modules.register.router import router as register_router
 from app.modules.auth.router import router as auth_router
 
 settings=get_settings()
 
+logger = logging.getLogger(__name__)
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    async with SessionLocal() as session:
+        try:
+            await create_admin(session)
+        except Exception:
+            logger.exception("Echec de creation de l'administrateur au demarrage")
+            await session.rollback()
+
+    yield
+
+
 app = FastAPI(
     title=settings.app_name,
+    lifespan=lifespan,
     docs_url=f"{settings.app_prefix}/docs" if settings.environment=="development" else None,
     redoc_url=f"{settings.app_prefix}/redocs" if settings.environment=="development" else None,
 )
