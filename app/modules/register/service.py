@@ -57,7 +57,9 @@ class PendingService:
         )
 
         code_validation = await self.generate_code()
-        pending_token = create_access_token(str(_create.id),_create.register_email)
+        pending_token = create_access_token(
+            str(_create.id),_create.register_email,_create.register_role
+        )
 
         try:
             send = await self.email_service.send_email(code_validation)

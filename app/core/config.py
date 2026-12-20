@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     jwt_algorithm : str = Field(...,alias="ALGORITHM")
     jwt_secret_key : str = Field(...,alias="SECRET_KEY")
 
+    admin_email : str = Field(...,alias="ADMIN_EMAIL")
+    admin_password : str = Field(...,alias="ADMIN_PASSWORD")
+
     @field_validator("*", mode="before")
     @classmethod
     def empty_string_to_none(cls, value):

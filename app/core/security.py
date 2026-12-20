@@ -18,8 +18,8 @@ def _generate_code() -> str:
 def hash_password(password:str) -> str:
     return pwd_context.hash(password)
 
-def verify_password(password:str,exist_password:str) -> bool:
-    return pwd_context.verify(password,exist_password)
+def verify_password(plain_password:str,hashed_password:str) -> bool:
+    return pwd_context.verify(plain_password,hashed_password)
 
 
 def create_access_token(user_id:str,email:str,role:str,expire_delta: timedelta|None=None) -> str:
