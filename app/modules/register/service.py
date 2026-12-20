@@ -69,7 +69,7 @@ class PendingService:
                     "first_name":_create.register_first_name,
                     "last_name": _create.register_last_name,
                     "email": _create.register_email,
-                    "hash_password": _create.register_password
+                    "hashed_password": _create.register_password
                 }
             )
             await self.pending_repo.delete(_create)
