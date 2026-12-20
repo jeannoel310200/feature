@@ -29,8 +29,8 @@ class RefreshSessionRepository:
         )
         return result.scalar_one_or_none()
 
-    async def revoke(self, jti: str) -> None:
+    async def delete_session(self, jti: str) -> None:
         session = await self.get_by_jti(jti)
         if session:
-            session.revoked = True
+            await self.db.delete(session)
             await self.db.commit()

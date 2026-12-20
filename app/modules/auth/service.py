@@ -70,14 +70,13 @@ class AuthService:
                 detail="Refresh token expired",
             )
 
-        await self.session_repo.revoke(token_data["jti"])
-
         user = await self.user_repo.get_by_id(token_data["sub"])
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="User not found",
             )
+        await self.session_repo.delete_session(token_data["jti"])
 
         settings = get_settings()
         access_token = create_access_token(
@@ -85,6 +84,7 @@ class AuthService:
             email=user.email,
             role=user.role.value,
         )
+
         refresh_token, jti = create_refresh_token(user_id=str(user.id))
         new_expires_at = now + timedelta(days=settings.refresh_token_expire_days)
         await self.session_repo.create(user.id, jti, new_expires_at)
@@ -94,5 +94,5 @@ class AuthService:
     async def logout(self, payload: LogoutRequest) -> LogoutResponse:
         token_data = decode_token(payload.refreshToken)
         if token_data and "jti" in token_data:
-            await self.session_repo.revoke(token_data["jti"])
+            await self.session_repo.delete_session(token_data["jti"])
         return LogoutResponse()
