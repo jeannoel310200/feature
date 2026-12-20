@@ -6,11 +6,8 @@ from app.core.limiter import limiter
 from app.db.session import get_db
 from app.modules.auth.repository import RefreshSessionRepository
 from app.modules.auth.schema import (
-    AuthTokens,
-    LoginRequest,
-    LogoutRequest,
-    LogoutResponse,
-    RefreshRequest,
+    AuthTokens,LoginRequest,LogoutRequest,
+    LogoutResponse,RefreshRequest,
 )
 from app.modules.auth.service import AuthService
 from app.modules.users.repository import UserRepository
@@ -46,20 +43,14 @@ async def swagger_login(
     form_data: OAuth2PasswordRequestForm = Depends(),
     service: AuthService = Depends(_get_service),
 ):
-    # 1. On adapte le formulaire de Swagger pour votre service
     payload = LoginRequest(email=form_data.username, password=form_data.password)
 
-    # 2. On appelle votre service existant
     tokens = await service.login(payload)
 
-    # 3. On renvoie STRICTEMENT le format standard attendu par le cadenas Swagger
     return {
         "access_token": tokens.accessToken,  # On extrait l'access token de votre modèle
         "token_type": "bearer",
     }
-
-
-# Fin de teste
 
 
 @router.post(
