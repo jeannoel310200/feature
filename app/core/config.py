@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     expire_access_token : int = Field(...,alias="EXPIRE_ACCESS_TOKEN")
     refresh_token_expire_days : int = Field(...,alias="REFRESH_TOKEN_EXPIRE_DAYS")
-    algorithm_secret_key : str = Field(...,alias="ALGORITHM")
+    jwt_algorithm : str = Field(...,alias="ALGORITHM")
     jwt_secret_key : str = Field(...,alias="SECRET_KEY")
 
     @field_validator("*", mode="before")

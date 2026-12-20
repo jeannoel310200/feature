@@ -34,7 +34,7 @@ def create_access_token(userd_id:str,email:str,expire_delta: timedelta|None=None
     }
     return jwt.encode(
         payload,settings.jwt_secret_key,
-        algorithm=settings.algorithm_secret_key
+        algorithm=settings.jwt_algorithm
     )
 
 def create_refresh_token(user_id: str, expires_delta: timedelta | None = None) -> tuple[str, str]:
