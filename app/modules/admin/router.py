@@ -1,28 +1,48 @@
-from fastapi import APIRouter,Depends,status,UploadFile,File
-
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.db.session import get_db
-
-from app.modules.admin.schema import AddMovie,AddMovieResponse
-from app.shared.dependencies.auth import require_admin
-from app.modules.users.model import User
+from app.modules.admin.repository import MovieRepository
+from app.modules.admin.schema import AddMovie, AddMovieResponse
 from app.modules.admin.service import MovieService
+from app.modules.users.repository import UserRepository
+from app.shared.dependencies.auth import require_admin
 
-router=APIRouter(prefix="/admin",tags=["admin"])
+router = APIRouter(prefix="/admin", tags=["admin"])
+
 
 def _movie_service(db: AsyncSession = Depends(get_db)) -> MovieService:
-    pass
+    return MovieService(UserRepository(db), MovieRepository(db))
+
+
+def _parse_payload(
+    payload: str = Form(
+        ...,
+        examples=[
+            '{"title": "Mon film", "seance1": "20/12/2026 22:55:00", "seance2": "20/12/2026 23:55:00"}'
+        ],
+    ),
+) -> AddMovie:
+    try:
+        return AddMovie.model_validate_json(payload)
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=exc.errors(include_url=False, include_context=False),
+        )
+
 
 @router.post(
-    "/admin/add_film", 
-    response_model=AddMovieResponse, 
-    status_code=status.HTTP_201_CREATED)
-async def admin_create_daily_question(
-    payload: AddMovie,
-    current_admin: User = Depends(require_admin),
+    "/add_movie",
+    response_model=AddMovieResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin)],
+)
+async def admin_add_movie(
+    payload: AddMovie = Depends(_parse_payload),
     video: UploadFile = File(...),
-    service: MovieService = Depends(_movie_service)
+    service: MovieService = Depends(_movie_service),
 ) -> AddMovieResponse:
-    result = await service.add_movie(current_admin,payload,video)
+    result = await service.add_movie(payload, video)
     return AddMovieResponse.model_validate(result)
-

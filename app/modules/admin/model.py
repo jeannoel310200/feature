@@ -13,7 +13,7 @@ class Movie(Base, UUIDStampz):
 
     title: Mapped[str | None] = mapped_column(String(255))
 
-    video: Mapped[str | None] = mapped_column(String(512))
+    video: Mapped[str | None] = mapped_column(String(2047))
 
     seance1_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
