@@ -8,6 +8,7 @@ from app.core.config import get_settings
 from app.db.base import Base
 from app.modules.register.model import RegisterPending
 from app.modules.users.model import User
+from app.modules.auth.model import RefreshSession
 
 settings = get_settings()
 

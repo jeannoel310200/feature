@@ -6,6 +6,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 
 from app.core.config import get_settings
 from app.modules.register.router import router as register_router
+from app.modules.auth.router import router as auth_router
 
 settings=get_settings()
 
@@ -28,4 +29,5 @@ async def _http_handler(request: Request, exc: HTTPException) -> JSONResponse:
 app.add_middleware(GZipMiddleware)
 
 app.include_router(register_router,prefix=settings.app_prefix)
+app.include_router(auth_router,prefix=settings.app_prefix)
 

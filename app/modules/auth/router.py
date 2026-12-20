@@ -37,8 +37,8 @@ async def login(
 # Debut de teste
 @router.post(
     "/docs/login",
-    include_in_schema=False,  # <-- Masque cette route de la documentation pour qu'elle reste "anonyme"
-)
+    include_in_schema=False,  
+)    
 async def swagger_login(
     form_data: OAuth2PasswordRequestForm = Depends(),
     service: AuthService = Depends(_get_service),
@@ -48,8 +48,7 @@ async def swagger_login(
     tokens = await service.login(payload)
 
     return {
-        "access_token": tokens.accessToken,  # On extrait l'access token de votre modèle
-        "token_type": "bearer",
+        "access_token": tokens.accessToken,
     }
 
 
