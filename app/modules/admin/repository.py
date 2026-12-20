@@ -1,36 +1,33 @@
-from datetime import datetime, timezone
-from uuid import UUID
-
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 
-from app.modules.auth.model import RefreshSession
-
+from app.modules.admin.model import Movie
+from app.modules.users.model import User
 
 class MovieRepository:
-    def __init__(self, db: AsyncSession):
+    def __init__(self,db:AsyncSession):
         self.db = db
 
-    async def create(self, user_id: UUID, jti: str, expires_at: datetime) -> RefreshSession:
-        session = RefreshSession(
-            user_id=user_id,
-            jti=jti,
-            expires_at=expires_at,
-            created_at=datetime.now(timezone.utc),
-        )
-        self.db.add(session)
-        await self.db.commit()
-        await self.db.refresh(session)
-        return session
-
-    async def get_by_jti(self, jti: str) -> RefreshSession | None:
+    async def get_by_id(self,user_id:str) -> User|None:
         result = await self.db.execute(
-            select(RefreshSession).where(RefreshSession.jti == jti)
+            select(User).where(User.id==user_id)
         )
         return result.scalar_one_or_none()
 
-    async def delete_session(self, jti: str) -> None:
-        session = await self.get_by_jti(jti)
-        if session:
-            await self.db.delete(session)
-            await self.db.commit()
+    async def create(self,data:dict) -> Movie:
+        pending=Movie(**data)
+        self.db.add(pending)
+        await self.db.commit()
+        await self.db.refresh(pending)
+        return pending
+
+    async def update(self,pending_user:Movie,data:dict) -> Movie:
+        for keys,values in data.items():
+            setattr(pending_user,keys,values)
+        await self.db.commit()
+        await self.db.refresh(pending_user)
+        return pending_user
+
+    async def delete(self,register:Movie) -> None:
+        await self.db.delete(register)
+        await self.db.commit()

@@ -36,6 +36,5 @@ class LocalStorageDriver(StorageDriver):
         return (_UPLOAD_ROOT / _strip_root(key)).is_file()
 
 
-
 def get_storage() -> StorageDriver:
     return LocalStorageDriver()

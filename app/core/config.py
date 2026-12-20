@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=os.getenv("ENV",".env"),extra="ignore")
 
     database_url : str = Field(...,alias="DATABASE_URL")
+    base_url : str = Field(...,alias="BASE_URL")
     app_name : str = Field(...,alias="APP_NAME")
     app_prefix : str = Field(...,alias="APP_PREFIX")
     environment : str = Field(...,alias="ENVIRONMENT")
