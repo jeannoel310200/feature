@@ -33,6 +33,15 @@ class MovieRepository:
         await self.db.delete(movie)
         await self.db.commit()
 
-    async def movie_list(self) -> list[Movie]:
-        result = await self.db.execute(select(Movie))
+    async def movie_list(
+        self,
+        limit : int = 10,
+        offset : int = 0
+    ) -> list[Movie]:
+        result = await self.db.execute(
+            select(Movie)
+            .order_by(Movie.seance1_at.asc())
+            .limit(limit)
+            .offset(offset)
+        )
         return list(result.scalars().all())

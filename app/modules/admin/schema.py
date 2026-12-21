@@ -62,7 +62,7 @@ class DeleteMovieResponse(BaseModel):
     deleted : bool
 
 
-class AllMovieRead(BaseModel):
+class MovieRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id : uuid.UUID
     title : str
