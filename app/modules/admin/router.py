@@ -8,7 +8,7 @@ from app.modules.users.repository import UserRepository
 from app.modules.users.model import User
 from app.modules.admin.schema import (
     AddMovie, AddMovieResponse,UpdateMovie,
-    UpdateMovieResponse
+    UpdateMovieResponse,MovieRead
 )
 from app.modules.admin.service import MovieService
 from app.shared.dependencies.auth import require_admin
@@ -58,6 +58,19 @@ def _parse_payload_update_movie(
             detail=exc.errors(include_url=False, include_context=False),
         )
 
+@router.get(
+   "/movies",
+   response_model=list[MovieRead],
+   status_code=status.HTTP_200_OK 
+)
+async def get_list_movie(
+    current_admin: User = Depends(require_admin),
+    service: MovieService = Depends(_movie_service),
+) -> list[MovieRead]:
+    movies = await service.get_all_movie()
+    return [
+        MovieRead.model_validate(movie) for movie in movies
+    ]
 
 @router.post(
     "/add_movie",
@@ -87,7 +100,7 @@ async def update_movie(
     service : MovieService = Depends(_movie_service)
 ) -> UpdateMovieResponse:
     
-    result = await service.update_movie_content(movie_id,current_admin.id,payload,video)
+    result = await service.update_movie_content(movie_id,payload,video)
     return UpdateMovieResponse.model_validate(result)
 
 
@@ -97,7 +110,6 @@ async def update_movie(
 )
 async def cancel_movie(
     movie_id: uuid.UUID,
-    current_admin : User = Depends(require_admin),
     service : MovieService = Depends(_movie_service)
 ) -> None:
     

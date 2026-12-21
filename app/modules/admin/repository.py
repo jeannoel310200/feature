@@ -1,6 +1,8 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
+import uuid
+
 from app.modules.admin.model import Movie
 
 class MovieRepository:
@@ -30,4 +32,16 @@ class MovieRepository:
     async def delete(self,movie:Movie) -> None:
         await self.db.delete(movie)
         await self.db.commit()
-        
+
+    async def movie_list(
+        self,
+        limit : int = 10,
+        offset : int = 0
+    ) -> list[Movie]:
+        result = await self.db.execute(
+            select(Movie)
+            .order_by(Movie.seance1_at.asc())
+            .limit(limit)
+            .offset(offset)
+        )
+        return list(result.scalars().all())
