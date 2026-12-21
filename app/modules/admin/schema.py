@@ -32,3 +32,13 @@ class AddMovieResponse(BaseModel):
     seance1_at: datetime
     seance2_at: datetime
     created_at: datetime
+
+
+class MovieTitle(BaseModel):
+    title : str
+
+
+class MovieTitleResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    title : str
+    updated_at : datetime
