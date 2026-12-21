@@ -9,6 +9,7 @@ class Settings(BaseSettings):
 
     database_url : str = Field(...,alias="DATABASE_URL")
     base_url : str = Field(...,alias="BASE_URL")
+    auto_create_tables : bool = Field(...,alias="AUTO_CREATE_TABLES")
     app_name : str = Field(...,alias="APP_NAME")
     app_prefix : str = Field(...,alias="APP_PREFIX")
     environment : str = Field(...,alias="ENVIRONMENT")
