@@ -1,5 +1,6 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
+import uuid
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -59,3 +60,14 @@ class UpateMovieResponse(BaseModel):
 class DeleteMovieResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     deleted : bool
+
+
+class AllMovieRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id : uuid.UUID
+    title : str
+    video : str
+    seance1_at : datetime
+    seance1_is_finished : bool
+    seance2_at : datetime
+    seance2_is_finished : bool

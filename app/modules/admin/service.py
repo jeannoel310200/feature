@@ -8,7 +8,9 @@ from app.core.storage_file import get_storage
 from app.modules.admin.model import Movie
 from app.modules.admin.repository import MovieRepository
 from app.modules.users.repository import UserRepository
-from app.modules.admin.schema import AddMovie,UpdateMovie,DeleteMovieResponse
+from app.modules.admin.schema import (
+    AddMovie,UpdateMovie,DeleteMovieResponse,AllMovieRead
+)
 
 _VIDEO_URL_PREFIX = "/api/uploads/video"
 _BASE_URL = get_settings().base_url
@@ -167,7 +169,17 @@ class MovieService:
         
         await self.repo.delete(get_movie)
         return DeleteMovieResponse(deleted=True)
-            
+
+
+    async def get_all_movie(self,current_admin: uuid.UUID) -> list[AllMovieRead]:
+        admin = await self.user_repo.get_by_id(str(current_admin))
+        if not admin or admin.role.value!="admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Admin access required"
+            )
+        movies = await self.repo.movie_list(current_admin)
+        return [AllMovieRead.model_validate(n) for n in movies]
 
         
     

@@ -8,7 +8,8 @@ from app.modules.users.repository import UserRepository
 from app.modules.users.model import User
 from app.modules.admin.schema import (
     AddMovie, AddMovieResponse,UpdateMovie,
-    UpateMovieResponse,DeleteMovieResponse
+    UpateMovieResponse,DeleteMovieResponse,
+    AllMovieRead
 )
 from app.modules.admin.service import MovieService
 from app.shared.dependencies.auth import require_admin
@@ -58,6 +59,16 @@ def _parse_payload_update_movie(
             detail=exc.errors(include_url=False, include_context=False),
         )
 
+@router.get(
+   "/get_all_movie",
+   response_model=list[AllMovieRead],
+   status_code=status.HTTP_200_OK 
+)
+async def get_list_movie(
+    current_admin: User = Depends(require_admin),
+    service: MovieService = Depends(_movie_service),
+) -> list[AllMovieRead]:
+    return await service.get_all_movie(current_admin.id)
 
 @router.post(
     "/add_movie",
