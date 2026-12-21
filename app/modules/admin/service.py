@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime,timezone,timedelta
 
 from fastapi import HTTPException, UploadFile, status
 
@@ -54,11 +55,22 @@ class MovieService:
         return f"{_BASE_URL}{_VIDEO_URL_PREFIX}/{file_name}"
 
     async def add_movie(self, payload: AddMovie, video: UploadFile) -> Movie:
-        # On valide les dates avant d'uploader, pour ne pas stocker un fichier inutile
         if payload.seance1 >= payload.seance2:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Session 2 must be after session 1.",
+            )
+        now = datetime.now(timezone.utc)
+        if payload.seance1 <= now + timedelta(hours=72):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Session 1 must be scheduled at least 72 hours in advance."
+            )
+
+        if payload.seance2 - payload.seance1 >= timedelta(hours=3):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="The interval between sessions must not exceed 3 hours."
             )
 
         video_url = await self._save_video(video)
