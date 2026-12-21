@@ -3,57 +3,26 @@ from datetime import datetime,timezone,timedelta
 
 from fastapi import HTTPException, UploadFile, status
 
-from app.core.config import get_settings
 from app.core.storage_file import get_storage
 from app.modules.admin.model import Movie
 from app.modules.admin.repository import MovieRepository
 from app.modules.users.repository import UserRepository
 from app.modules.admin.schema import AddMovie,UpdateMovie,DeleteMovieResponse
-
-_VIDEO_URL_PREFIX = "/api/uploads/video"
-_BASE_URL = get_settings().base_url
-_VIDEO_TYPES = {
-    "mp4": "video/mp4",
-    "webm": "video/webm",
-    "mov": "video/quicktime",
-}
-_MAX_VIDEO_SIZE = 50 * 1024 * 1024  # 50 Mo
-
+from app.modules.admin.video_storage_service import VideoStorageService
 
 def _storage():
     return get_storage()
 
-
 class MovieService:
-    def __init__(self,repo: MovieRepository,user_repo:UserRepository):
+    def __init__(
+        self,repo: MovieRepository,
+        user_repo:UserRepository,
+        video_service : VideoStorageService
+    ):
         self.repo = repo
         self.user_repo = user_repo
-
-    @staticmethod
-    def _looks_like_video(head: bytes) -> bool:
-        # mp4/mov : "ftyp" aux octets 4..8 ; webm/mkv : signature EBML
-        return head[4:8] == b"ftyp" or head[:4] == b"\x1a\x45\xdf\xa3"
-
-    async def _save_video(self, video: UploadFile) -> str:
-        extension = (video.filename or "").rsplit(".", 1)[-1].lower()
-        if extension not in _VIDEO_TYPES:
-            raise HTTPException(status_code=400, detail="Unauthorized format")
-
-        content = await video.read()
-        if not content:
-            raise HTTPException(status_code=400, detail="Empty video")
-        if len(content) > _MAX_VIDEO_SIZE:
-            raise HTTPException(status_code=413, detail="Video too large")
-        if not self._looks_like_video(content[:16]):
-            raise HTTPException(status_code=400, detail="Invalid video file")
-
-        file_name = f"{uuid.uuid4()}.{extension}"
-        storage_key = f"uploads/video/{file_name}"
-
-        await _storage().save_bytes(storage_key, content, _VIDEO_TYPES[extension])
-
-        return f"{_BASE_URL}{_VIDEO_URL_PREFIX}/{file_name}"
-
+        self.video_service = video_service
+    
 
     def _validate_sessions(
         self,
@@ -106,7 +75,7 @@ class MovieService:
 
         self._validate_sessions(payload.seance1,payload.seance2)
 
-        video_url = await self._save_video(video)
+        video_url = await self.video_service._save_video(video)
 
         return await self.repo.create(
             {
@@ -131,7 +100,7 @@ class MovieService:
         if movie.seance1_at - now <= timedelta(hours=48):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Can't change movie title."
+                detail="Can't modify movie less than 48 hours before session."
             )
 
         update_data = payload.model_dump(exclude_unset=True) if payload else {}
@@ -159,10 +128,10 @@ class MovieService:
             return movie
 
 
-    async def cancel(
+    async def delete_movie(
         self,
         movie_id:uuid.UUID,
-    ) -> DeleteMovieResponse|None:
+    ) -> None:
         
         movie = await self._get_movie_or_404(movie_id)
         now = datetime.now(timezone.utc)
@@ -174,7 +143,6 @@ class MovieService:
             )
         await self.repo.delete(movie)
         await self._delete_video(movie.video)
-        return DeleteMovieResponse(deleted=True)
             
 
         

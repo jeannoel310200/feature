@@ -47,7 +47,7 @@ class UpdateMovie(BaseModel):
                 raise ValueError("Format attendu : JJ/MM/AAAA HH:MM:SS")
         return value
 
-class UpateMovieResponse(BaseModel):
+class UpdateMovieResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     title: str
     video : str
@@ -55,7 +55,3 @@ class UpateMovieResponse(BaseModel):
     seance2_at: datetime
     created_at: datetime
 
-
-class DeleteMovieResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    deleted : bool
