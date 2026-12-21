@@ -54,3 +54,8 @@ class UpateMovieResponse(BaseModel):
     seance1_at: datetime
     seance2_at: datetime
     created_at: datetime
+
+
+class DeleteMovieResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    deleted : bool

@@ -7,7 +7,8 @@ from app.core.config import get_settings
 from app.core.storage_file import get_storage
 from app.modules.admin.model import Movie
 from app.modules.admin.repository import MovieRepository
-from app.modules.admin.schema import AddMovie,UpdateMovie
+from app.modules.users.repository import UserRepository
+from app.modules.admin.schema import AddMovie,UpdateMovie,DeleteMovieResponse
 
 _VIDEO_URL_PREFIX = "/api/uploads/video"
 _BASE_URL = get_settings().base_url
@@ -24,8 +25,9 @@ def _storage():
 
 
 class MovieService:
-    def __init__(self,repo: MovieRepository):
+    def __init__(self,repo: MovieRepository,user_repo:UserRepository):
         self.repo = repo
+        self.user_repo = user_repo
 
     @staticmethod
     def _looks_like_video(head: bytes) -> bool:
@@ -53,9 +55,19 @@ class MovieService:
         return f"{_BASE_URL}{_VIDEO_URL_PREFIX}/{file_name}"
 
     async def add_movie(
-        self, payload: AddMovie,
+        self,
+        current_admin:uuid.UUID,
+        payload: AddMovie,
         video: UploadFile
     ) -> Movie|None:
+
+        admin = await self.user_repo.get_by_id(str(current_admin))
+        if not admin or admin.role.value!="admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Admin access required"
+            )
+        
         if payload.seance1 >= payload.seance2:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -88,12 +100,20 @@ class MovieService:
 
     async def update_movie_content(
         self,
-        movie_title_id:uuid.UUID,
+        movie_id:uuid.UUID,
+        current_admin:uuid.UUID,
         payload:UpdateMovie|None,
         video : UploadFile | None
     ) -> Movie|None:
+
+        admin = await self.user_repo.get_by_id(str(current_admin))
+        if not admin or admin.role.value!="admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Admin access required"
+            )
         
-        get_movie = await self.repo.get_by_id(str(movie_title_id))
+        get_movie = await self.repo.get_by_id(str(movie_id))
         if not get_movie:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -124,4 +144,30 @@ class MovieService:
 
         return movie
 
+
+    async def cancel(
+        self,
+        movie_id:uuid.UUID,
+        current_admin:uuid.UUID,
+    ) -> DeleteMovieResponse|None:
+
+        admin = await self.user_repo.get_by_id(str(current_admin))
+        if not admin or admin.role.value!="admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Admin access required"
+            )
+        
+        get_movie = await self.repo.get_by_id(movie_id)
+        if not get_movie:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Movie not Found"
+            )
+        
+        await self.repo.delete(get_movie)
+        return DeleteMovieResponse(deleted=True)
+            
+
+        
     

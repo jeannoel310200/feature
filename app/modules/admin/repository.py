@@ -7,9 +7,9 @@ class MovieRepository:
     def __init__(self,db:AsyncSession):
         self.db = db
 
-    async def get_by_id(self,movie_title_id:str) -> Movie|None:
+    async def get_by_id(self,movie_id:str) -> Movie|None:
         result = await self.db.execute(
-            select(Movie).where(Movie.id==movie_title_id)
+            select(Movie).where(Movie.id==movie_id)
         )
         return result.scalar_one_or_none()
 
@@ -27,6 +27,7 @@ class MovieRepository:
         await self.db.refresh(movie)
         return movie
 
-    async def delete(self,register:Movie) -> None:
-        await self.db.delete(register)
+    async def delete(self,movie:Movie) -> None:
+        await self.db.delete(movie)
         await self.db.commit()
+        

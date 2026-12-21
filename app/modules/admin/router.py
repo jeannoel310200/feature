@@ -4,11 +4,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
 from app.modules.admin.repository import MovieRepository
-from app.modules.admin.schema import (
-    AddMovie, AddMovieResponse,UpdateMovie,UpateMovieResponse
-    )
-from app.modules.admin.service import MovieService
 from app.modules.users.repository import UserRepository
+from app.modules.users.model import User
+from app.modules.admin.schema import (
+    AddMovie, AddMovieResponse,UpdateMovie,
+    UpateMovieResponse,DeleteMovieResponse
+)
+from app.modules.admin.service import MovieService
 from app.shared.dependencies.auth import require_admin
 
 import uuid
@@ -17,7 +19,7 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 
 def _movie_service(db: AsyncSession = Depends(get_db)) -> MovieService:
-    return MovieService(MovieRepository(db))
+    return MovieService(MovieRepository(db),UserRepository(db))
 
 
 def _parse_payload_add_movie(
@@ -61,14 +63,14 @@ def _parse_payload_update_movie(
     "/add_movie",
     response_model=AddMovieResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_admin)],
 )
 async def admin_add_movie(
     payload: AddMovie = Depends(_parse_payload_add_movie),
+    current_admin : User = Depends(require_admin),
     video: UploadFile = File(...),
     service: MovieService = Depends(_movie_service),
 ) -> AddMovieResponse:
-    result = await service.add_movie(payload, video)
+    result = await service.add_movie(current_admin.id,payload, video)
     return AddMovieResponse.model_validate(result)
 
 
@@ -76,14 +78,29 @@ async def admin_add_movie(
     "/update_movie/{movie_id}",
     response_model=UpateMovieResponse,
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(require_admin)]
 )
 async def update_movie(
     movie_id: uuid.UUID,
+    current_admin : User = Depends(require_admin),
     payload : UpdateMovie = Depends(_parse_payload_update_movie),
     video: UploadFile = File(None),
     service : MovieService = Depends(_movie_service)
 ) -> UpateMovieResponse:
     
-    result = await service.update_movie_content(movie_id,payload,video)
+    result = await service.update_movie_content(movie_id,current_admin.id,payload,video)
     return UpateMovieResponse.model_validate(result)
+
+
+@router.delete(
+    "/cancel_movie/{movie_id}",
+    response_model=DeleteMovieResponse,
+    status_code=status.HTTP_200_OK
+)
+async def cancel_movie(
+    movie_id: uuid.UUID,
+    current_admin : User = Depends(require_admin),
+    service : MovieService = Depends(_movie_service)
+) -> DeleteMovieResponse:
+    
+    return await service.cancel(movie_id,current_admin.id)
+    

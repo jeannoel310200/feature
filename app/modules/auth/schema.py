@@ -1,10 +1,9 @@
-from pydantic import BaseModel, Field,ConfigDict
+from pydantic import BaseModel, Field,EmailStr
 
 
 class LoginRequest(BaseModel):
-    email: str
+    email: EmailStr
     password: str = Field(min_length=1)
-
 
 
 class RefreshRequest(BaseModel):
