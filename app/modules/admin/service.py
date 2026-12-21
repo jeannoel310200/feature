@@ -6,21 +6,22 @@ from fastapi import HTTPException, UploadFile, status
 from app.core.storage_file import get_storage
 from app.modules.admin.model import Movie
 from app.modules.admin.repository import MovieRepository
-from app.modules.users.repository import UserRepository
-from app.modules.admin.schema import AddMovie,UpdateMovie,DeleteMovieResponse
+from app.modules.admin.schema import AddMovie,UpdateMovie
 from app.modules.admin.video_storage_service import VideoStorageService
 
 def _storage():
     return get_storage()
 
+
+class MovieNotFound(Exception):
+    pass
+
 class MovieService:
     def __init__(
         self,repo: MovieRepository,
-        user_repo:UserRepository,
         video_service : VideoStorageService
     ):
         self.repo = repo
-        self.user_repo = user_repo
         self.video_service = video_service
     
 
@@ -54,10 +55,7 @@ class MovieService:
         movie = await self.repo.get_by_id(movie_id)
 
         if not movie:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Movie not found"
-            )
+            raise MovieNotFound("Movie not found")
 
         return movie
 
@@ -119,13 +117,15 @@ class MovieService:
 
         if video is not None:
             old_video_url = movie.video
-            new_video_url = await self._save_video(video)
+            new_video_url = await self.video_service._save_video(video)
             update_data["video"] = new_video_url
 
-            update_data["updated_at"] = now
-            movie = await self.repo.update(movie, update_data)
+        update_data["updated_at"] = now
+        movie = await self.repo.update(movie, update_data)
+        
+        if video is not None:
             await self._delete_video(old_video_url)
-            return movie
+        return movie
 
 
     async def delete_movie(
