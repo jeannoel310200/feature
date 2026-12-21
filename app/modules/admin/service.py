@@ -53,7 +53,10 @@ class MovieService:
 
         return f"{_BASE_URL}{_VIDEO_URL_PREFIX}/{file_name}"
 
-    async def add_movie(self, payload: AddMovie, video: UploadFile) -> Movie|None:
+    async def add_movie(
+        self, payload: AddMovie,
+        video: UploadFile
+    ) -> Movie|None:
         if payload.seance1 >= payload.seance2:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
