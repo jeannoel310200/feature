@@ -31,7 +31,6 @@ async def get_current_user(
     return user
 
 
-
 def require_role(*roles: UserRole):
     allowed = {r.value for r in roles}
 
