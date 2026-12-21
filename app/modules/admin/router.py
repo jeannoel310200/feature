@@ -8,8 +8,7 @@ from app.modules.users.repository import UserRepository
 from app.modules.users.model import User
 from app.modules.admin.schema import (
     AddMovie, AddMovieResponse,UpdateMovie,
-    UpateMovieResponse,DeleteMovieResponse,
-    MovieRead
+    UpdateMovieResponse,MovieRead
 )
 from app.modules.admin.service import MovieService
 from app.shared.dependencies.auth import require_admin
@@ -90,7 +89,7 @@ async def admin_add_movie(
 
 @router.patch(
     "/update_movie/{movie_id}",
-    response_model=UpateMovieResponse,
+    response_model=UpdateMovieResponse,
     status_code=status.HTTP_200_OK,
 )
 async def update_movie(
@@ -99,21 +98,20 @@ async def update_movie(
     payload : UpdateMovie = Depends(_parse_payload_update_movie),
     video: UploadFile = File(None),
     service : MovieService = Depends(_movie_service)
-) -> UpateMovieResponse:
+) -> UpdateMovieResponse:
     
     result = await service.update_movie_content(movie_id,payload,video)
-    return UpateMovieResponse.model_validate(result)
+    return UpdateMovieResponse.model_validate(result)
 
 
 @router.delete(
-    "/cancel_movie/{movie_id}",
-    response_model=DeleteMovieResponse,
-    status_code=status.HTTP_200_OK
+    "/movies/{movie_id}",
+    status_code=status.HTTP_204_NO_CONTENT
 )
 async def cancel_movie(
     movie_id: uuid.UUID,
     service : MovieService = Depends(_movie_service)
-) -> DeleteMovieResponse:
+) -> None:
     
-    return await service.cancel(movie_id)
+    await service.delete_movie(movie_id)
     
