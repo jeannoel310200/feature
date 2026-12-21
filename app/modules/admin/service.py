@@ -7,8 +7,7 @@ from app.core.config import get_settings
 from app.core.storage_file import get_storage
 from app.modules.admin.model import Movie
 from app.modules.admin.repository import MovieRepository
-from app.modules.admin.schema import AddMovie
-from app.modules.users.repository import UserRepository
+from app.modules.admin.schema import AddMovie,UpdateMovie
 
 _VIDEO_URL_PREFIX = "/api/uploads/video"
 _BASE_URL = get_settings().base_url
@@ -25,8 +24,7 @@ def _storage():
 
 
 class MovieService:
-    def __init__(self, user_repo: UserRepository, repo: MovieRepository):
-        self.user_repo = user_repo
+    def __init__(self,repo: MovieRepository):
         self.repo = repo
 
     @staticmethod
@@ -54,7 +52,10 @@ class MovieService:
 
         return f"{_BASE_URL}{_VIDEO_URL_PREFIX}/{file_name}"
 
-    async def add_movie(self, payload: AddMovie, video: UploadFile) -> Movie:
+    async def add_movie(
+        self, payload: AddMovie,
+        video: UploadFile
+    ) -> Movie|None:
         if payload.seance1 >= payload.seance2:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -67,7 +68,7 @@ class MovieService:
                 detail="Session 1 must be scheduled at least 72 hours in advance."
             )
 
-        if payload.seance2 - payload.seance1 >= timedelta(hours=3):
+        if payload.seance2 - payload.seance1 < timedelta(hours=3):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="The interval between sessions must not exceed 3 hours."
@@ -83,3 +84,44 @@ class MovieService:
                 "seance2_at": payload.seance2,
             }
         )
+
+
+    async def update_movie_content(
+        self,
+        movie_title_id:uuid.UUID,
+        payload:UpdateMovie|None,
+        video : UploadFile | None
+    ) -> Movie|None:
+        
+        get_movie = await self.repo.get_by_id(str(movie_title_id))
+        if not get_movie:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Movie not Found"
+            )
+
+        now = datetime.now(timezone.utc)
+        if get_movie.seance1_at - now <= timedelta(hours=48):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Can't change movie title."
+            )
+
+        update_data = payload.model_dump(exclude_unset=True)
+
+        if "seance1" in update_data:
+            update_data["seance1_at"] = update_data.pop("seance1")
+
+        if "seance2" in update_data:
+            update_data["seance2_at"] = update_data.pop("seance2")
+
+        if video is not None:
+            update_data["video"] = await self._save_video(video)
+
+        update_data["updated_at"] = now
+
+        movie = await self.repo.update(get_movie, update_data)
+
+        return movie
+
+    

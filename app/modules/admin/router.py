@@ -4,28 +4,52 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
 from app.modules.admin.repository import MovieRepository
-from app.modules.admin.schema import AddMovie, AddMovieResponse
+from app.modules.admin.schema import (
+    AddMovie, AddMovieResponse,UpdateMovie,UpateMovieResponse
+    )
 from app.modules.admin.service import MovieService
 from app.modules.users.repository import UserRepository
 from app.shared.dependencies.auth import require_admin
+
+import uuid
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
 def _movie_service(db: AsyncSession = Depends(get_db)) -> MovieService:
-    return MovieService(UserRepository(db), MovieRepository(db))
+    return MovieService(MovieRepository(db))
 
 
-def _parse_payload(
+def _parse_payload_add_movie(
     payload: str = Form(
         ...,
         examples=[
-            '{"title": "Mon film", "seance1": "20/12/2026 22:55:00", "seance2": "20/12/2026 23:55:00"}'
+            '{"title": "Mon film", "seance1": "20/12/2026 09:00:00", "seance2": "20/12/2026 14:00:00"}'
         ],
     ),
 ) -> AddMovie:
     try:
         return AddMovie.model_validate_json(payload)
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=exc.errors(include_url=False, include_context=False),
+        )
+
+def _parse_payload_update_movie(
+    payload: str = Form(
+        None,
+        examples=[
+            '{"title": "Mon film", "seance1": "20/12/2026 09:00:00", "seance2": "20/12/2026 14:00:00"}'
+        ],
+    ),
+) -> UpdateMovie:
+
+    if payload is None:
+        return UpdateMovie()
+    
+    try:
+        return UpdateMovie.model_validate_json(payload)
     except ValidationError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -40,9 +64,26 @@ def _parse_payload(
     dependencies=[Depends(require_admin)],
 )
 async def admin_add_movie(
-    payload: AddMovie = Depends(_parse_payload),
+    payload: AddMovie = Depends(_parse_payload_add_movie),
     video: UploadFile = File(...),
     service: MovieService = Depends(_movie_service),
 ) -> AddMovieResponse:
     result = await service.add_movie(payload, video)
     return AddMovieResponse.model_validate(result)
+
+
+@router.patch(
+    "/update_movie/{movie_id}",
+    response_model=UpateMovieResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(require_admin)]
+)
+async def update_movie(
+    movie_id: uuid.UUID,
+    payload : UpdateMovie = Depends(_parse_payload_update_movie),
+    video: UploadFile = File(None),
+    service : MovieService = Depends(_movie_service)
+) -> UpateMovieResponse:
+    
+    result = await service.update_movie_content(movie_id,payload,video)
+    return UpateMovieResponse.model_validate(result)
