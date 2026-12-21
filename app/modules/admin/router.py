@@ -4,7 +4,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
 from app.modules.admin.repository import MovieRepository
-from app.modules.admin.schema import AddMovie, AddMovieResponse
+from app.modules.admin.schema import (
+    AddMovie, AddMovieResponse,MovieTitle,MovieTitleResponse
+    )
 from app.modules.admin.service import MovieService
 from app.modules.users.repository import UserRepository
 from app.shared.dependencies.auth import require_admin
@@ -46,3 +48,18 @@ async def admin_add_movie(
 ) -> AddMovieResponse:
     result = await service.add_movie(payload, video)
     return AddMovieResponse.model_validate(result)
+
+
+@router.patch(
+    "/update_movie_title/{movie_title}",
+    response_model=MovieTitleResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(require_admin)]
+)
+async def movie_title(
+    payload : MovieTitle,
+    service : MovieService = Depends(_movie_service)
+) -> MovieTitleResponse:
+    
+    result = await service.update_movie_title(movie_title,payload)
+    return MovieTitleResponse.model_validate(result)

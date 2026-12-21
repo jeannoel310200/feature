@@ -26,7 +26,6 @@ class AddMovie(BaseModel):
 
 class AddMovieResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-
     title: str
     video : str
     seance1_at: datetime
