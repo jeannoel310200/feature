@@ -178,7 +178,7 @@ class MovieService:
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Admin access required"
             )
-        movies = await self.repo.movie_list(current_admin)
+        movies = await self.repo.movie_list()
         return [AllMovieRead.model_validate(n) for n in movies]
 
         
