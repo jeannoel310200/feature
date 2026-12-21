@@ -6,7 +6,8 @@ from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 
-from app.db.session import SessionLocal
+from app.db.session import SessionLocal,engine
+from app.db.base import Base
 
 from app.core.config import get_settings
 from app.core.admin import create_admin
@@ -20,6 +21,10 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    if settings.auto_create_tables:
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+
     async with SessionLocal() as session:
         try:
             await create_admin(session)
