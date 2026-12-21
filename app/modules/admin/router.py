@@ -70,7 +70,7 @@ async def admin_add_movie(
     video: UploadFile = File(...),
     service: MovieService = Depends(_movie_service),
 ) -> AddMovieResponse:
-    result = await service.add_movie(current_admin.id,payload, video)
+    result = await service.add_movie(payload, video)
     return AddMovieResponse.model_validate(result)
 
 
@@ -102,5 +102,5 @@ async def cancel_movie(
     service : MovieService = Depends(_movie_service)
 ) -> DeleteMovieResponse:
     
-    return await service.cancel(movie_id,current_admin.id)
+    return await service.cancel(movie_id)
     

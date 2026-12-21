@@ -17,6 +17,8 @@ class StorageDriver:
     async def exists(self, key: str) -> bool:
         raise NotImplementedError
 
+    async def delete(self, key: str) -> None:
+        raise NotImplementedError
 
 class LocalStorageDriver(StorageDriver):
     """Repli développement/tests : conserve l'ancien layout ``uploads/...``."""
@@ -34,6 +36,11 @@ class LocalStorageDriver(StorageDriver):
 
     async def exists(self, key: str) -> bool:
         return (_UPLOAD_ROOT / _strip_root(key)).is_file()
+
+    async def delete(self, key: str) -> None:
+        target = _UPLOAD_ROOT / _strip_root(key)
+        if target.is_file():
+            target.unlink()
 
 
 def get_storage() -> StorageDriver:

@@ -54,37 +54,57 @@ class MovieService:
 
         return f"{_BASE_URL}{_VIDEO_URL_PREFIX}/{file_name}"
 
-    async def add_movie(
-        self,
-        current_admin:uuid.UUID,
-        payload: AddMovie,
-        video: UploadFile
-    ) -> Movie|None:
 
-        admin = await self.user_repo.get_by_id(str(current_admin))
-        if not admin or admin.role.value!="admin":
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Admin access required"
-            )
-        
-        if payload.seance1 >= payload.seance2:
+    def _validate_sessions(
+        self,
+        seance1: datetime,
+        seance2: datetime
+    ) -> None:
+
+        if seance1 >= seance2:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Session 2 must be after session 1.",
             )
+
         now = datetime.now(timezone.utc)
-        if payload.seance1 <= now + timedelta(hours=72):
+
+        if seance1 <= now + timedelta(hours=72):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Session 1 must be scheduled at least 72 hours in advance."
             )
 
-        if payload.seance2 - payload.seance1 < timedelta(hours=3):
+        if seance2 - seance1 < timedelta(hours=3):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="The interval between sessions must not exceed 3 hours."
             )
+
+    async def _get_movie_or_404(self, movie_id: uuid.UUID) -> Movie:
+        movie = await self.repo.get_by_id(movie_id)
+
+        if not movie:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Movie not found"
+            )
+
+        return movie
+
+    async def _delete_video(self, video_url: str) -> None:
+        file_name = video_url.rsplit("/", 1)[-1]
+        storage_key = f"uploads/video/{file_name}"
+        await _storage().delete(storage_key)
+        
+
+    async def add_movie(
+        self,
+        payload: AddMovie,
+        video: UploadFile
+    ) -> Movie|None:
+
+        self._validate_sessions(payload.seance1,payload.seance2)
 
         video_url = await self._save_video(video)
 
@@ -101,33 +121,26 @@ class MovieService:
     async def update_movie_content(
         self,
         movie_id:uuid.UUID,
-        current_admin:uuid.UUID,
         payload:UpdateMovie|None,
         video : UploadFile | None
     ) -> Movie|None:
-
-        admin = await self.user_repo.get_by_id(str(current_admin))
-        if not admin or admin.role.value!="admin":
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Admin access required"
-            )
         
-        get_movie = await self.repo.get_by_id(str(movie_id))
-        if not get_movie:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Movie not Found"
-            )
+        movie = await self._get_movie_or_404(str(movie_id))
 
         now = datetime.now(timezone.utc)
-        if get_movie.seance1_at - now <= timedelta(hours=48):
+        if movie.seance1_at - now <= timedelta(hours=48):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Can't change movie title."
             )
 
-        update_data = payload.model_dump(exclude_unset=True)
+        update_data = payload.model_dump(exclude_unset=True) if payload else {}
+
+        seance1 = update_data.get("seance1", movie.seance1_at)
+        seance2 = update_data.get("seance2", movie.seance2_at)
+
+        if "seance1" in update_data or "seance2" in update_data:
+            self._validate_sessions(seance1, seance2)
 
         if "seance1" in update_data:
             update_data["seance1_at"] = update_data.pop("seance1")
@@ -136,36 +149,31 @@ class MovieService:
             update_data["seance2_at"] = update_data.pop("seance2")
 
         if video is not None:
-            update_data["video"] = await self._save_video(video)
+            old_video_url = movie.video
+            new_video_url = await self._save_video(video)
+            update_data["video"] = new_video_url
 
-        update_data["updated_at"] = now
-
-        movie = await self.repo.update(get_movie, update_data)
-
-        return movie
+            update_data["updated_at"] = now
+            movie = await self.repo.update(movie, update_data)
+            await self._delete_video(old_video_url)
+            return movie
 
 
     async def cancel(
         self,
         movie_id:uuid.UUID,
-        current_admin:uuid.UUID,
     ) -> DeleteMovieResponse|None:
+        
+        movie = await self._get_movie_or_404(movie_id)
+        now = datetime.now(timezone.utc)
 
-        admin = await self.user_repo.get_by_id(str(current_admin))
-        if not admin or admin.role.value!="admin":
+        if movie.seance1_at - now <= timedelta(hours=48):
             raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Admin access required"
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Can't delete movie less than 48 hours before session."
             )
-        
-        get_movie = await self.repo.get_by_id(movie_id)
-        if not get_movie:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Movie not Found"
-            )
-        
-        await self.repo.delete(get_movie)
+        await self.repo.delete(movie)
+        await self._delete_video(movie.video)
         return DeleteMovieResponse(deleted=True)
             
 
