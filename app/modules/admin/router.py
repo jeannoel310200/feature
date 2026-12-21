@@ -11,6 +11,8 @@ from app.modules.admin.service import MovieService
 from app.modules.users.repository import UserRepository
 from app.shared.dependencies.auth import require_admin
 
+import uuid
+
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
@@ -51,15 +53,16 @@ async def admin_add_movie(
 
 
 @router.patch(
-    "/update_movie_title/{movie_title}",
+    "/update_movie_title/{movie_title_id}",
     response_model=MovieTitleResponse,
     status_code=status.HTTP_200_OK,
     dependencies=[Depends(require_admin)]
 )
 async def movie_title(
+    movie_title_id: uuid.UUID,
     payload : MovieTitle,
     service : MovieService = Depends(_movie_service)
 ) -> MovieTitleResponse:
     
-    result = await service.update_movie_title(movie_title,payload)
+    result = await service.update_movie_title(movie_title_id,payload)
     return MovieTitleResponse.model_validate(result)
