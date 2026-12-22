@@ -9,7 +9,9 @@ from app.modules.admin.repository import MovieRepository
 from app.modules.admin.schema import AddMovie,UpdateMovie
 from app.modules.admin.video_storage_service import VideoStorageService
 
-from app.modules.admin.exception import InvalidSessionOrder
+from app.modules.admin.exception import (
+    InvalidSessionOrder,SessionNotScheduledInAdvance,InsufficientSessionInterval
+)
 
 def _storage():
     return get_storage()
@@ -39,15 +41,13 @@ class MovieService:
         now = datetime.now(timezone.utc)
 
         if seance1 <= now + timedelta(hours=72):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Session 1 must be scheduled at least 72 hours in advance."
+            raise SessionNotScheduledInAdvance(
+                "Session 1 must be scheduled at least 72 hours in advance."
             )
 
         if seance2 - seance1 < timedelta(hours=3):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="The interval between sessions must not exceed 3 hours."
+            raise InsufficientSessionInterval(
+                "The interval between sessions must be at least 3 hours."
             )
 
     async def _get_movie_or_404(self, movie_id: uuid.UUID) -> Movie:
