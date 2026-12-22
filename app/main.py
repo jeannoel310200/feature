@@ -15,6 +15,8 @@ from app.modules.register.router import router as register_router
 from app.modules.auth.router import router as auth_router
 from app.modules.admin.router import router as admin_router
 
+from app.modules.admin.service import MovieNotFound
+
 settings=get_settings()
 
 logger = logging.getLogger(__name__)
@@ -51,6 +53,9 @@ async def _validation_handler(request: Request, exc: RequestValidationError) -> 
 async def _http_handler(request: Request, exc: HTTPException) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content={"message": exc.detail})
 
+@app.exception_handler(MovieNotFound)
+async def movie_not_found_handler(request: Request,exc: MovieNotFound) -> JSONResponse:
+    return JSONResponse(status_code=404,content={"detail": str(exc)})
 
 app.add_middleware(GZipMiddleware)
 

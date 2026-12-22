@@ -110,6 +110,7 @@ async def update_movie(
 )
 async def cancel_movie(
     movie_id: uuid.UUID,
+    current_admin : User = Depends(require_admin),
     service : MovieService = Depends(_movie_service)
 ) -> None:
     
