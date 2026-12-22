@@ -25,7 +25,7 @@ class MovieService:
         self.video_service = video_service
     
 
-    def _validate_sessions(
+    async def _validate_sessions(
         self,
         seance1: datetime,
         seance2: datetime
@@ -63,7 +63,13 @@ class MovieService:
         file_name = video_url.rsplit("/", 1)[-1]
         storage_key = f"uploads/video/{file_name}"
         await _storage().delete(storage_key)
-        
+
+
+    # --- CRUD MOVIE --- #
+    
+    async def get_all_movie(self) -> list[Movie]:
+        movie = await self.repo.movie_list()
+        return movie    
 
     async def add_movie(
         self,
@@ -71,7 +77,7 @@ class MovieService:
         video: UploadFile
     ) -> Movie|None:
 
-        self._validate_sessions(payload.seance1,payload.seance2)
+        await self._validate_sessions(payload.seance1,payload.seance2)
 
         video_url = await self.video_service._save_video(video)
 
@@ -121,11 +127,11 @@ class MovieService:
             update_data["video"] = new_video_url
 
         update_data["updated_at"] = now
-        movie = await self.repo.update(movie, update_data)
+        new_movie = await self.repo.update(movie, update_data)
         
         if video is not None:
             await self._delete_video(old_video_url)
-        return movie
+        return new_movie
 
 
     async def delete_movie(
