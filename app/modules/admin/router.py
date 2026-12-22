@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
 from app.modules.admin.repository import MovieRepository
-from app.modules.users.repository import UserRepository
+from app.modules.admin.video_storage_service import VideoStorageService
 from app.modules.users.model import User
 from app.modules.admin.schema import (
     AddMovie, AddMovieResponse,UpdateMovie,
@@ -19,7 +19,7 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 
 def _movie_service(db: AsyncSession = Depends(get_db)) -> MovieService:
-    return MovieService(MovieRepository(db),UserRepository(db))
+    return MovieService(MovieRepository(db),VideoStorageService())
 
 
 def _parse_payload_add_movie(

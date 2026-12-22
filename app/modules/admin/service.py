@@ -66,7 +66,7 @@ class MovieService:
 
 
     # --- CRUD MOVIE --- #
-    
+
     async def get_all_movie(self) -> list[Movie]:
         movie = await self.repo.movie_list()
         return movie    
@@ -113,7 +113,7 @@ class MovieService:
         seance2 = update_data.get("seance2", movie.seance2_at)
 
         if "seance1" in update_data or "seance2" in update_data:
-            self._validate_sessions(seance1, seance2)
+            await self._validate_sessions(seance1, seance2)
 
         if "seance1" in update_data:
             update_data["seance1_at"] = update_data.pop("seance1")
