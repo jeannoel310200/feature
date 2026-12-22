@@ -9,6 +9,8 @@ from app.modules.admin.repository import MovieRepository
 from app.modules.admin.schema import AddMovie,UpdateMovie
 from app.modules.admin.video_storage_service import VideoStorageService
 
+from app.modules.admin.exception import InvalidSessionOrder
+
 def _storage():
     return get_storage()
 
@@ -32,10 +34,7 @@ class MovieService:
     ) -> None:
 
         if seance1 >= seance2:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Session 2 must be after session 1.",
-            )
+            raise InvalidSessionOrder("Session 2 must be after session 1.")
 
         now = datetime.now(timezone.utc)
 
