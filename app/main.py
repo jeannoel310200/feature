@@ -16,10 +16,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.admin.router import router as admin_router
 
 from app.modules.admin.service import MovieNotFound
-from app.modules.admin.exception import (
-    InvalidRequestPayload,InvalidSessionOrder,
-    SessionNotScheduledInAdvance,InsufficientSessionInterval
-)
+
 
 settings=get_settings()
 
@@ -56,37 +53,6 @@ async def _validation_handler(request: Request, exc: RequestValidationError) -> 
 @app.exception_handler(HTTPException)
 async def _http_handler(request: Request, exc: HTTPException) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content={"message": exc.detail})
-
-
-
-# --- Admin exception --- #
-
-@app.exception_handler(InvalidRequestPayload)
-async def invalid_request_payload(
-    request: Request,exc: InvalidRequestPayload
-) -> JSONResponse:
-    return JSONResponse(status_code=422,content={"detail": str(exc)})
-
-@app.exception_handler(InvalidSessionOrder)
-async def invalid_session_order(
-    request: Request,exc: InvalidSessionOrder
-) -> JSONResponse:
-    return JSONResponse(status_code=400,content={"detail": str(exc)})
-
-@app.exception_handler(SessionNotScheduledInAdvance)
-async def session_not_schedule_in_advance(
-    request: Request,exc: SessionNotScheduledInAdvance
-) -> JSONResponse:
-    return JSONResponse(status_code=400,content={"detail": str(exc)})
-
-@app.exception_handler(InsufficientSessionInterval)
-async def session_not_schedule_in_advance(
-    request: Request,exc: InsufficientSessionInterval
-) -> JSONResponse:
-    return JSONResponse(status_code=400,content={"detail": str(exc)})
-
-
-
 
 
 @app.exception_handler(MovieNotFound)

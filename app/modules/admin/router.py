@@ -13,12 +13,13 @@ from app.modules.admin.schema import (
 from app.modules.admin.service import MovieService
 from app.shared.dependencies.auth import require_admin
 
-from app.modules.admin.exception import InvalidRequestPayload
+from app.modules.admin.exception import HTTPExceptionError
 
 import uuid
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
+error = HTTPExceptionError()
 
 def _movie_service(db: AsyncSession = Depends(get_db)) -> MovieService:
     return MovieService(MovieRepository(db),VideoStorageService())
@@ -35,9 +36,9 @@ def _parse_payload_add_movie(
     try:
         return AddMovie.model_validate_json(payload)
     except ValidationError as exc:
-        raise InvalidRequestPayload(
-            exc.errors(include_url=False, include_context=False)
-        ) from exc
+        raise error._http_handler_error(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,exc
+        )
 
 def _parse_payload_update_movie(
     payload: str = Form(
@@ -54,10 +55,9 @@ def _parse_payload_update_movie(
     try:
         return UpdateMovie.model_validate_json(payload)
     except ValidationError as exc:
-        raise InvalidRequestPayload(
-            exc.errors(include_url=False, include_context=False)
-        ) from exc
-
+        raise error._http_handler_error(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,exc
+        )
 
 @router.get(
    "/movies",

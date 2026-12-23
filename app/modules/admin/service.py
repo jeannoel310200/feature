@@ -9,9 +9,9 @@ from app.modules.admin.repository import MovieRepository
 from app.modules.admin.schema import AddMovie,UpdateMovie
 from app.modules.admin.video_storage_service import VideoStorageService
 
-from app.modules.admin.exception import (
-    InvalidSessionOrder,SessionNotScheduledInAdvance,InsufficientSessionInterval
-)
+from app.modules.admin.exception import HTTPExceptionError
+
+error = HTTPExceptionError()
 
 def _storage():
     return get_storage()
@@ -36,17 +36,22 @@ class MovieService:
     ) -> None:
 
         if seance1 >= seance2:
-            raise InvalidSessionOrder("Session 2 must be after session 1.")
+            raise error._http_handler_error(
+                status=status.HTTP_400_BAD_REQUEST,
+                message="Session 2 must be after session 1."
+            )
 
         now = datetime.now(timezone.utc)
 
         if seance1 <= now + timedelta(hours=72):
-            raise SessionNotScheduledInAdvance(
-                "Session 1 must be scheduled at least 72 hours in advance."
+            raise error._http_handler_error(
+                status=status.HTTP_400_BAD_REQUEST,
+                message="Session 1 must be scheduled at least 72 hours in advance."
             )
 
         if seance2 - seance1 < timedelta(hours=3):
-            raise InsufficientSessionInterval(
+            raise error._http_handler_error(
+                status.HTTP_400_BAD_REQUEST,
                 "The interval between sessions must be at least 3 hours."
             )
 

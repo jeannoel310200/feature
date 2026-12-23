@@ -1,11 +1,7 @@
-class InvalidRequestPayload(Exception):
-    pass
+from fastapi import HTTPException,status
 
-class InvalidSessionOrder(Exception):
-    pass
-
-class SessionNotScheduledInAdvance(Exception):
-    pass
-
-class InsufficientSessionInterval(Exception):
-    pass
+class HTTPExceptionError:
+    def _http_handler_error(status:status,message:str):
+        raise HTTPException(
+            status_code=status,detail=message
+        )
