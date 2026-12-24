@@ -14,6 +14,7 @@ from app.core.admin import create_admin
 from app.modules.register.router import router as register_router
 from app.modules.auth.router import router as auth_router
 from app.modules.admin.router import router as admin_router
+from app.modules.profile.router import router as profile_router
 
 
 settings=get_settings()
@@ -59,4 +60,5 @@ app.add_middleware(GZipMiddleware)
 app.include_router(register_router,prefix=settings.app_prefix)
 app.include_router(auth_router,prefix=settings.app_prefix)
 app.include_router(admin_router,prefix=settings.app_prefix)
+app.include_router(profile_router,prefix=settings.app_prefix)
 

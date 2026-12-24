@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, File, UploadFile, status,Request
 from sqlalchemy.ext.asyncio import AsyncSession
+import uuid
 
 from app.db.session import get_db
 from app.modules.profile.repository import ProfileRepository
@@ -42,4 +43,16 @@ async def update_profile(
         picture=picture,
     )
     return UpdateProfileResponse.model_validate(result)
+
+
+@router.delete(
+    "/delete_picture",
+    status_code=status.HTTP_204_NO_CONTENT
+)
+async def delete_picture_profile(
+    current_user : User = Depends(get_current_user),
+    service : ProfileService = Depends(_profile_service)
+) -> None:
+    
+    return await service.delete_picture_service(current_user)
 

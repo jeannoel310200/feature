@@ -153,3 +153,15 @@ class ProfileService:
     
         profile = await self.repo.get_by_id(profile.user_id)
         return profile
+
+
+    async def delete_picture_service(
+        self,
+        current_user: User
+    ) -> None:    
+        profile = await self.repo.get_by_id(current_user.id)
+        if profile:
+            await self.repo.update(profile, {"profile_picture": None})
+            await self._sync_user_avatar(profile.user_id, None)
+            await self._delete_picture(profile.profile_picture)
+        return None
