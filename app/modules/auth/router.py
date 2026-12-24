@@ -53,7 +53,6 @@ async def swagger_login(
         "access_token": tokens.accessToken,
     }
 
-
 @router.post(
     "/refresh",
     response_model=AuthTokens,

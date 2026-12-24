@@ -18,7 +18,7 @@ _NAME_CHANGE_COOLDOWN_DAYS = 60
 
 _AVATAR_URL_PREFIX = "/uploads/picture"
 
-error = HTTPExceptionError()
+exception = HTTPExceptionError()
 
 def _storage():
     return get_storage()
@@ -77,9 +77,9 @@ class ProfileService:
                 update_date = update_date.replace(tzinfo=UTC)
             diff = now - update_date
             if diff.days < _NAME_CHANGE_COOLDOWN_DAYS:
-                raise HTTPException(
+                raise exception.build(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"You can edit your first name in {_NAME_CHANGE_COOLDOWN_DAYS - diff.days} days",
+                    detail=f"You can edit your first name in {_NAME_CHANGE_COOLDOWN_DAYS - diff.days} days",                   
                 )
         
         user = await self.user_repo.get_by_id(profile.user_id)
@@ -102,10 +102,11 @@ class ProfileService:
                 update_date = update_date.replace(tzinfo=UTC)
             diff = now - update_date
             if diff.days < _NAME_CHANGE_COOLDOWN_DAYS:
-                raise HTTPException(
+                raise exception.build(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail=f"You can edit your last name in {_NAME_CHANGE_COOLDOWN_DAYS - diff.days} days",
                 )
+                    
         
         user = await self.user_repo.get_by_id(profile.user_id)
         if user:

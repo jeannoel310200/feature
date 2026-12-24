@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime,timezone,timedelta
 
-from fastapi import HTTPException, UploadFile, status
+from fastapi import UploadFile, status
 
 from app.core.storage_file import get_storage
 from app.modules.admin.model import Movie
@@ -11,7 +11,7 @@ from app.modules.storage_service.service import StorageService
 
 from app.modules.exception.service import HTTPExceptionError
 
-error = HTTPExceptionError()
+exception = HTTPExceptionError()
 
 def _storage():
     return get_storage()
@@ -33,7 +33,7 @@ class MovieService:
     ) -> None:
 
         if seance1 >= seance2:
-            raise error.build(
+            raise exception.build(
                 status=status.HTTP_400_BAD_REQUEST,
                 message="Session 2 must be after session 1."
             )
@@ -41,13 +41,13 @@ class MovieService:
         now = datetime.now(timezone.utc)
 
         if seance1 <= now + timedelta(hours=72):
-            raise error.build(
+            raise exception.build(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 message="Session 1 must be scheduled at least 72 hours in advance."
             )
 
         if seance2 - seance1 < timedelta(hours=3):
-            raise error.build(
+            raise exception.build(
                 status.HTTP_400_BAD_REQUEST,
                 "The interval between sessions must be at least 3 hours."
             )
@@ -55,7 +55,7 @@ class MovieService:
     async def _get_movie_or_404(self, movie_id: uuid.UUID) -> Movie:
         movie = await self.repo.get_by_id(movie_id)
         if not movie:
-            raise error.build(
+            raise exception.build(
                 status_code=status.HTTP_404_NOT_FOUND,
                 message="Movie not found"
             )
@@ -109,7 +109,7 @@ class MovieService:
 
         now = datetime.now(timezone.utc)
         if movie.seance1_at - now <= timedelta(hours=48):
-            raise error.build(
+            raise exception.build(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Can't modify movie less than 48 hours before session."
             )
@@ -147,13 +147,6 @@ class MovieService:
     ) -> None:
         
         movie = await self._get_movie_or_404(movie_id)
-        now = datetime.now(timezone.utc)
-
-        if movie.seance1_at - now <= timedelta(hours=48):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Can't delete movie less than 48 hours before session."
-            )
         await self.repo.delete(movie)
         await self._delete_video(movie.video)
 

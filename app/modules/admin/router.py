@@ -19,7 +19,7 @@ import uuid
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
-error = HTTPExceptionError()
+exception = HTTPExceptionError()
 
 def _movie_service(db: AsyncSession = Depends(get_db)) -> MovieService:
     return MovieService(MovieRepository(db),StorageService())
@@ -36,7 +36,7 @@ def _parse_payload_add_movie(
     try:
         return AddMovie.model_validate_json(payload)
     except ValidationError as exc:
-        raise error.build(
+        raise exception.build(
             status.HTTP_422_UNPROCESSABLE_CONTENT,exc
         )
 
@@ -55,7 +55,7 @@ def _parse_payload_update_movie(
     try:
         return UpdateMovie.model_validate_json(payload)
     except ValidationError as exc:
-        raise error.build(
+        raise exception.build(
             status.HTTP_422_UNPROCESSABLE_CONTENT,exc
         )
 
