@@ -2,6 +2,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
 from app.modules.register.model import RegisterPending
+from app.modules.profile.model import Profile
 
 class PendingRepository:
     def __init__(self,db:AsyncSession):
@@ -36,3 +37,9 @@ class PendingRepository:
     async def delete(self,register:RegisterPending) -> None:
         await self.db.delete(register)
         await self.db.commit()
+
+    async def create_profile(self, data: dict) -> Profile:
+        profile = Profile(**data)
+        self.db.add(profile)
+        await self.db.commit()
+        return profile

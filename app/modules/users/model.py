@@ -1,5 +1,5 @@
 import enum
-from sqlalchemy.orm import Mapped,mapped_column
+from sqlalchemy.orm import Mapped,mapped_column,relationship
 from sqlalchemy import String,Enum
 
 from app.db.base import Base
@@ -22,9 +22,18 @@ class User(Base,UUIDStampz):
     email : Mapped[str] = mapped_column(
         String(150),nullable=False,unique=True,index=True
     )
+    avatar_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    
     hashed_password : Mapped[str] = mapped_column(
         String(2047),nullable=False
     )
     role: Mapped[UserRole] = mapped_column(
         Enum(UserRole), nullable=False, default=UserRole.user
+    )
+    profile: Mapped["Profile"] = relationship(
+        "Profile",
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+        lazy="selectin",
     )

@@ -7,7 +7,7 @@ from app.core.storage_file import get_storage
 from app.modules.admin.model import Movie
 from app.modules.admin.repository import MovieRepository
 from app.modules.admin.schema import AddMovie,UpdateMovie
-from app.modules.admin.video_storage_service import VideoStorageService
+from app.modules.storage_service.service import StorageService
 
 from app.modules.exception.service import HTTPExceptionError
 
@@ -20,7 +20,7 @@ def _storage():
 class MovieService:
     def __init__(
         self,repo: MovieRepository,
-        video_service : VideoStorageService
+        video_service : StorageService
     ):
         self.repo = repo
         self.video_service = video_service
