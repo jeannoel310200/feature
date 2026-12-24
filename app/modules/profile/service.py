@@ -1,7 +1,7 @@
 import uuid
 from datetime import UTC, datetime
 
-from fastapi import HTTPException, UploadFile, status
+from fastapi import UploadFile, status
 
 from app.modules.profile.model import Profile
 from app.modules.profile.repository import ProfileRepository
