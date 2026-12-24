@@ -1,7 +1,8 @@
-from fastapi import HTTPException,status
+from fastapi import HTTPException
 
 class HTTPExceptionError:
-    def _http_handler_error(status:status,message:str):
-        raise HTTPException(
-            status_code=status,detail=message
+    @staticmethod
+    def build(status_code:int,message:str):
+        return HTTPException(
+            status_code=status_code,detail=message
         )

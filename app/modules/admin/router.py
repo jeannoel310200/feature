@@ -36,7 +36,7 @@ def _parse_payload_add_movie(
     try:
         return AddMovie.model_validate_json(payload)
     except ValidationError as exc:
-        raise error._http_handler_error(
+        raise error.build(
             status.HTTP_422_UNPROCESSABLE_CONTENT,exc
         )
 
@@ -55,7 +55,7 @@ def _parse_payload_update_movie(
     try:
         return UpdateMovie.model_validate_json(payload)
     except ValidationError as exc:
-        raise error._http_handler_error(
+        raise error.build(
             status.HTTP_422_UNPROCESSABLE_CONTENT,exc
         )
 

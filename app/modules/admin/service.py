@@ -36,7 +36,7 @@ class MovieService:
     ) -> None:
 
         if seance1 >= seance2:
-            raise error._http_handler_error(
+            raise error.build(
                 status=status.HTTP_400_BAD_REQUEST,
                 message="Session 2 must be after session 1."
             )
@@ -44,13 +44,13 @@ class MovieService:
         now = datetime.now(timezone.utc)
 
         if seance1 <= now + timedelta(hours=72):
-            raise error._http_handler_error(
+            raise error.build(
                 status=status.HTTP_400_BAD_REQUEST,
                 message="Session 1 must be scheduled at least 72 hours in advance."
             )
 
         if seance2 - seance1 < timedelta(hours=3):
-            raise error._http_handler_error(
+            raise error.build(
                 status.HTTP_400_BAD_REQUEST,
                 "The interval between sessions must be at least 3 hours."
             )
