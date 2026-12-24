@@ -17,9 +17,6 @@ def _storage():
     return get_storage()
 
 
-class MovieNotFound(Exception):
-    pass
-
 class MovieService:
     def __init__(
         self,repo: MovieRepository,
@@ -45,7 +42,7 @@ class MovieService:
 
         if seance1 <= now + timedelta(hours=72):
             raise error.build(
-                status=status.HTTP_400_BAD_REQUEST,
+                status_code=status.HTTP_400_BAD_REQUEST,
                 message="Session 1 must be scheduled at least 72 hours in advance."
             )
 
@@ -57,10 +54,11 @@ class MovieService:
 
     async def _get_movie_or_404(self, movie_id: uuid.UUID) -> Movie:
         movie = await self.repo.get_by_id(movie_id)
-
         if not movie:
-            raise MovieNotFound("Movie not found")
-
+            raise error.build(
+                status_code=status.HTTP_404_NOT_FOUND,
+                message="Movie not found"
+            )
         return movie
 
     async def _delete_video(self, video_url: str) -> None:
@@ -106,11 +104,11 @@ class MovieService:
 
         now = datetime.now(timezone.utc)
         if movie.seance1_at - now <= timedelta(hours=48):
-            raise HTTPException(
+            raise error.build(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Can't modify movie less than 48 hours before session."
             )
-
+        
         update_data = payload.model_dump(exclude_unset=True) if payload else {}
 
         seance1 = update_data.get("seance1", movie.seance1_at)
