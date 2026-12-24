@@ -10,6 +10,7 @@ from app.modules.register.model import RegisterPending
 from app.modules.users.model import User
 from app.modules.auth.model import RefreshSession
 from app.modules.admin.model import Movie
+from app.modules.profile.model import Profile
 
 settings = get_settings()
 
