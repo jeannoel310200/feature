@@ -11,12 +11,17 @@ from app.modules.users.repository import UserRepository
 from app.modules.register.repository import PendingRepository
 from app.modules.exception.service import HTTPExceptionError
 from app.modules.storage_service.service import StorageService
+from app.core.storage_file import get_storage
+
 
 _NAME_CHANGE_COOLDOWN_DAYS = 60
 
 _AVATAR_URL_PREFIX = "/uploads/picture"
 
 error = HTTPExceptionError()
+
+def _storage():
+    return get_storage()
 
 
 class ProfileService:
@@ -57,7 +62,11 @@ class ProfileService:
         if url is None and not self._is_self_hosted_avatar(user.avatar_url):
             return
         await self.user_repo.update(user, {"avatar_url": url})
-    
+
+    async def _delete_picture(self, video_url: str) -> None:
+        file_name = video_url.rsplit("/", 1)[-1]
+        storage_key = f"uploads/picture/{file_name}"
+        await _storage().delete(storage_key)
     
     async def update_first_name(self,profile: Profile, first_name: str) -> Profile:
         update_date = await self.repo.get_first_name_date(str(profile.user_id))
@@ -110,13 +119,17 @@ class ProfileService:
 
     async def update_profile_picture(self, profile:Profile, picture: UploadFile) -> str:
         if picture is not None:
+            old_picture_url = profile.profile_picture
             new_picture_url = await self.picture_service._save_picture(picture)
         
             new_picture = await self.repo.update(
                 profile,{
                     "profile_picture":new_picture_url
                 }
-            )        
+            )
+
+        if picture is not None:
+            await self._delete_picture(old_picture_url)            
         await self._sync_user_avatar(profile.user_id,new_picture_url)
         return new_picture
     
@@ -140,14 +153,3 @@ class ProfileService:
     
         profile = await self.repo.get_by_id(profile.user_id)
         return profile
-
-
-    async def delete_profile_picture(self,current_user: User):
-        profile = await self._get_or_create_profile(current_user)
-
-        updated = await self.repo.update(profile, {"profile_pictures": None})
-        await self._sync_user_avatar(profile.user_id, None)
-        return await self._to_response(current_user.id, updated)
-
-
-    
