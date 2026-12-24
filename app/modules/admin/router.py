@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, UploadFile, status
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,12 +8,12 @@ from app.modules.admin.video_storage_service import VideoStorageService
 from app.modules.users.model import User
 from app.modules.admin.schema import (
     AddMovie, AddMovieResponse,UpdateMovie,
-    UpdateMovieResponse,MovieRead
+    UpdateMovieResponse,MovieRead,OneMovieRead
 )
 from app.modules.admin.service import MovieService
 from app.shared.dependencies.auth import require_admin
 
-from app.modules.admin.exception import HTTPExceptionError
+from app.modules.exception.service import HTTPExceptionError
 
 import uuid
 
@@ -59,6 +59,8 @@ def _parse_payload_update_movie(
             status.HTTP_422_UNPROCESSABLE_CONTENT,exc
         )
 
+    
+# -- get all movie -- #
 @router.get(
    "/movies",
    response_model=list[MovieRead],
@@ -73,6 +75,23 @@ async def get_list_movie(
         MovieRead.model_validate(movie) for movie in movies
     ]
 
+
+# -- get one movie -- #
+@router.get(
+    "/movie/{movie_id}",
+    status_code=status.HTTP_200_OK,
+    response_model=OneMovieRead   
+)
+async def get_a_movie(
+    movie_id: uuid.UUID,
+    current_admin : User = Depends(require_admin),
+    service : MovieService = Depends(_movie_service)
+) -> OneMovieRead:
+    movie = await service.get_a_movie(movie_id)
+    return OneMovieRead.model_validate(movie)
+
+
+# -- add a movie -- #
 @router.post(
     "/add_movie",
     response_model=AddMovieResponse,
@@ -88,6 +107,7 @@ async def admin_add_movie(
     return AddMovieResponse.model_validate(result)
 
 
+# -- update a movie -- #
 @router.patch(
     "/update_movie/{movie_id}",
     response_model=UpdateMovieResponse,
@@ -105,6 +125,7 @@ async def update_movie(
     return UpdateMovieResponse.model_validate(result)
 
 
+# -- delete a movie -- #
 @router.delete(
     "/movies/{movie_id}",
     status_code=status.HTTP_204_NO_CONTENT

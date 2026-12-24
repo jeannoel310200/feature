@@ -9,7 +9,7 @@ from app.modules.admin.repository import MovieRepository
 from app.modules.admin.schema import AddMovie,UpdateMovie
 from app.modules.admin.video_storage_service import VideoStorageService
 
-from app.modules.admin.exception import HTTPExceptionError
+from app.modules.exception.service import HTTPExceptionError
 
 error = HTTPExceptionError()
 
@@ -71,6 +71,11 @@ class MovieService:
 
     async def get_all_movie(self) -> list[Movie]:
         movie = await self.repo.movie_list()
+        return movie
+
+    async def get_a_movie(self,movie_id:uuid.UUID,) -> Movie|None:
+        await self._get_movie_or_404(movie_id)
+        movie = await self.repo.movie(str(movie))
         return movie    
 
     async def add_movie(
@@ -91,7 +96,7 @@ class MovieService:
                 "seance2_at": payload.seance2,
             }
         )
-
+                
 
     async def update_movie_content(
         self,
@@ -151,6 +156,8 @@ class MovieService:
             )
         await self.repo.delete(movie)
         await self._delete_video(movie.video)
+
+    
             
 
         
