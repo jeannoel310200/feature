@@ -77,7 +77,7 @@ class PendingService:
             await self.pending_repo.create_profile(
                 {
                     "user_id": user.id,
-                    "full_name": f"{user.first_name} {user.last_name}".strip(),
+                    "profile_full_name": f"{user.first_name} {user.last_name}".strip(),
                 }
             )
             await self.pending_repo.delete(_create)

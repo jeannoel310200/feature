@@ -15,6 +15,7 @@ router = APIRouter(prefix="/users", tags=["users"])
 def _get_user_service(db:AsyncSession=Depends(get_db)) -> UserService:
     UserService(MovieRepository(db))
 
+
 @router.get(
    "/movies",
    response_model=list[MovieRead],
