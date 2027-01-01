@@ -3,6 +3,7 @@ from sqlalchemy import select
 import uuid
 
 from app.modules.users.model import User
+from app.modules.profile.model import Profile
 
 class UserRepository:
     def __init__(self,db:AsyncSession):
@@ -27,3 +28,4 @@ class UserRepository:
         await self.db.commit()
         await self.db.refresh(user)
         return user
+

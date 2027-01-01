@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
 
+from app.modules.exception.service import HTTPExceptionError
 from app.core.config import get_settings
 from app.core.security import (
     create_access_token,
@@ -20,6 +21,7 @@ from app.modules.auth.schema import (
 from app.modules.users.repository import UserRepository
 from app.core.config import get_settings
 
+exception = HTTPExceptionError()
 
 class AuthService:
     def __init__(self, user_repo: UserRepository, session_repo: RefreshSessionRepository):
@@ -29,10 +31,11 @@ class AuthService:
     async def login(self, payload: LoginRequest) -> AuthTokens:
         user = await self.user_repo.get_by_email(str(payload.email))
         if not user or not verify_password(payload.password, user.hashed_password):
-            raise HTTPException(
+            raise exception.build(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid credentials",
             )
+        
         settings = get_settings()
         access_token = create_access_token(
             user_id=str(user.id),
@@ -49,13 +52,14 @@ class AuthService:
         settings = get_settings()
         token_data = decode_token(payload.refreshToken)
         if not token_data or "jti" not in token_data:
-            raise HTTPException(
+            raise exception.build(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid refresh token",
             )
+        
         session = await self.session_repo.get_by_jti(token_data["jti"])
         if not session:
-            raise HTTPException(
+            raise exception.build(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Refresh token revoked or not found",
             )
@@ -65,17 +69,18 @@ class AuthService:
         if expires_at.tzinfo is None:
             expires_at = expires_at.replace(tzinfo=UTC)
         if expires_at < now:
-            raise HTTPException(
+            raise exception.build(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Refresh token expired",
             )
 
         user = await self.user_repo.get_by_id(token_data["sub"])
         if not user:
-            raise HTTPException(
+            raise exception.build(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="User not found",
             )
+        
         await self.session_repo.delete_session(token_data["jti"])
 
         settings = get_settings()

@@ -1,25 +1,28 @@
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, UploadFile, status
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
 from app.modules.admin.repository import MovieRepository
-from app.modules.users.repository import UserRepository
+from app.modules.storage_service.service import StorageService
 from app.modules.users.model import User
 from app.modules.admin.schema import (
     AddMovie, AddMovieResponse,UpdateMovie,
-    UpdateMovieResponse,MovieRead
+    UpdateMovieResponse,MovieRead,OneMovieRead
 )
 from app.modules.admin.service import MovieService
 from app.shared.dependencies.auth import require_admin
+
+from app.modules.exception.service import HTTPExceptionError
 
 import uuid
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
+exception = HTTPExceptionError()
 
 def _movie_service(db: AsyncSession = Depends(get_db)) -> MovieService:
-    return MovieService(MovieRepository(db),UserRepository(db))
+    return MovieService(MovieRepository(db),StorageService())
 
 
 def _parse_payload_add_movie(
@@ -33,9 +36,8 @@ def _parse_payload_add_movie(
     try:
         return AddMovie.model_validate_json(payload)
     except ValidationError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=exc.errors(include_url=False, include_context=False),
+        raise exception.build(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,exc
         )
 
 def _parse_payload_update_movie(
@@ -53,11 +55,12 @@ def _parse_payload_update_movie(
     try:
         return UpdateMovie.model_validate_json(payload)
     except ValidationError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=exc.errors(include_url=False, include_context=False),
+        raise exception.build(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,exc
         )
 
+    
+# -- get all movie -- #
 @router.get(
    "/movies",
    response_model=list[MovieRead],
@@ -72,6 +75,23 @@ async def get_list_movie(
         MovieRead.model_validate(movie) for movie in movies
     ]
 
+
+# -- get one movie -- #
+@router.get(
+    "/movie/{movie_id}",
+    status_code=status.HTTP_200_OK,
+    response_model=OneMovieRead   
+)
+async def get_a_movie(
+    movie_id: uuid.UUID,
+    current_admin : User = Depends(require_admin),
+    service : MovieService = Depends(_movie_service)
+) -> OneMovieRead:
+    movie = await service.get_a_movie(movie_id)
+    return OneMovieRead.model_validate(movie)
+
+
+# -- add a movie -- #
 @router.post(
     "/add_movie",
     response_model=AddMovieResponse,
@@ -87,6 +107,7 @@ async def admin_add_movie(
     return AddMovieResponse.model_validate(result)
 
 
+# -- update a movie -- #
 @router.patch(
     "/update_movie/{movie_id}",
     response_model=UpdateMovieResponse,
@@ -104,12 +125,14 @@ async def update_movie(
     return UpdateMovieResponse.model_validate(result)
 
 
+# -- delete a movie -- #
 @router.delete(
     "/movies/{movie_id}",
     status_code=status.HTTP_204_NO_CONTENT
 )
 async def cancel_movie(
     movie_id: uuid.UUID,
+    current_admin : User = Depends(require_admin),
     service : MovieService = Depends(_movie_service)
 ) -> None:
     

@@ -40,8 +40,15 @@ class MovieRepository:
     ) -> list[Movie]:
         result = await self.db.execute(
             select(Movie)
-            .order_by(Movie.seance1_at.asc())
+            .order_by(Movie.created_at.asc())
             .limit(limit)
             .offset(offset)
         )
         return list(result.scalars().all())
+
+    async def movie(self,movie:str) -> Movie|None:
+        result = await self.db.execute(
+            select(Movie)
+            .where(Movie.id==movie)
+        )
+        return result.scalar_one()

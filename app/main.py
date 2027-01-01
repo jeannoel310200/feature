@@ -1,10 +1,10 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI,Request,HTTPException
+from fastapi import FastAPI,Request
 from fastapi.responses import JSONResponse
-from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.db.session import SessionLocal,engine
 from app.db.base import Base
@@ -14,6 +14,8 @@ from app.core.admin import create_admin
 from app.modules.register.router import router as register_router
 from app.modules.auth.router import router as auth_router
 from app.modules.admin.router import router as admin_router
+from app.modules.profile.router import router as profile_router
+
 
 settings=get_settings()
 
@@ -42,14 +44,15 @@ app = FastAPI(
     redoc_url=f"{settings.app_prefix}/redocs" if settings.environment=="development" else None,
 )
 
-@app.exception_handler(RequestValidationError)
-async def _validation_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
-    return JSONResponse(status_code=400, content={"message": "Invalid request payload"})
 
-
-@app.exception_handler(HTTPException)
-async def _http_handler(request: Request, exc: HTTPException) -> JSONResponse:
-    return JSONResponse(status_code=exc.status_code, content={"message": exc.detail})
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(
+    request: Request, exc: StarletteHTTPException
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"message": exc.detail},
+    )
 
 
 app.add_middleware(GZipMiddleware)
@@ -57,4 +60,5 @@ app.add_middleware(GZipMiddleware)
 app.include_router(register_router,prefix=settings.app_prefix)
 app.include_router(auth_router,prefix=settings.app_prefix)
 app.include_router(admin_router,prefix=settings.app_prefix)
+app.include_router(profile_router,prefix=settings.app_prefix)
 

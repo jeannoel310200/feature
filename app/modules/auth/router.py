@@ -38,8 +38,10 @@ async def login(
 @router.post(
     "/docs/login",
     include_in_schema=False,  
-)    
+)  
+@limiter.limit("5/minute")  
 async def swagger_login(
+    request : Request ,
     form_data: OAuth2PasswordRequestForm = Depends(),
     service: AuthService = Depends(_get_service),
 ):
@@ -50,7 +52,6 @@ async def swagger_login(
     return {
         "access_token": tokens.accessToken,
     }
-
 
 @router.post(
     "/refresh",

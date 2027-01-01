@@ -74,6 +74,12 @@ class PendingService:
                     "hashed_password": _create.register_password
                 }
             )
+            await self.pending_repo.create_profile(
+                {
+                    "user_id": user.id,
+                    "profile_full_name": f"{user.first_name} {user.last_name}".strip(),
+                }
+            )
             await self.pending_repo.delete(_create)
             return user
 
