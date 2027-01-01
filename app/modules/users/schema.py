@@ -12,3 +12,8 @@ class UserRead(BaseModel):
     role : str
     created_at : datetime
     updated_at : datetime
+
+
+class Reserve(BaseModel):
+    seance : datetime | None
+    place : list[int]

@@ -43,3 +43,17 @@ async def get_a_movie(
 ) -> OneMovieRead:
     movie = await service.get_a_movie(movie_id)
     return OneMovieRead.model_validate(movie)
+
+
+@router.get(
+    "/movie/{movie_id}",
+    status_code=status.HTTP_200_OK,
+    response_model=OneMovieRead   
+)
+async def get_a_movie(
+    movie_id: uuid.UUID,
+    current_user : User = Depends(get_current_user),
+    service : UserService = Depends(_get_user_service)
+) -> OneMovieRead:
+    movie = await service.get_a_movie(movie_id)
+    return OneMovieRead.model_validate(movie)
